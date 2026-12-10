@@ -1,0 +1,529 @@
+/* Giao dien TV 1920x1080 - dung flexbox (Chromium 56 cua Tizen 5.0 chua co CSS grid/gap) */
+:root {
+  --red: #FF1744; --cyan: #29B6F6; --pink: #FF4D8D; --green: #2ECC71; --teal: #26C6DA;
+}
+body.dark {
+  --bg: #08080C; --panel: #111119; --panel2: #1A1A26; --border: #262634; --muted: #9A9AB0;
+  --txt: #FFFFFF; --txt2: #D6D6E2; --btn: #2A2A38; --btn-border: #44445A; --btn2: #26263A;
+  --thumb: #1B1B26; --focus: rgba(255,255,255,.133); --focus2: rgba(255,255,255,.2); --focus-card: #2B3A6B;
+}
+body.light {
+  --bg: #F1F3F8; --panel: #FFFFFF; --panel2: #E9ECF3; --border: #CDD2DF; --muted: #5B6074;
+  --txt: #14141C; --txt2: #2B2E3D; --btn: #E3E6EE; --btn-border: #B9BFCF; --btn2: #D5D9E5;
+  --thumb: #D9DCE6; --focus: rgba(0,0,0,.133); --focus2: rgba(0,0,0,.2); --focus-card: #A9CCF5;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
+body { font-family: "SamsungOneUI", "Roboto", "Noto Sans", "Segoe UI", Arial, sans-serif; color: var(--txt); }
+button { font: inherit; color: inherit; border: 0; background: none; margin: 0; padding: 0; }
+input { font: inherit; color: inherit; }
+svg { display: block; fill: currentColor; }
+[hidden] { display: none !important; }
+
+#stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; background: #000; transform-origin: 0 0; }
+#dash { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: var(--bg); padding: 16px 32px 24px 32px; display: flex; flex-direction: column; }
+#dash.hidden { visibility: hidden; }
+
+/* ---------------------------------------------------------------- phan tu co the dieu huong bang remote */
+.nav { outline: none; cursor: pointer; }
+[data-nav]:focus, .nav:focus { outline: none; border-color: #fff !important; box-shadow: 0 0 0 5px #00E5FF, 0 0 0 9px rgba(255,255,255,.9), 0 0 36px 14px rgba(0,229,255,.65) !important; position: relative; z-index: 6; }
+/* nut nho: doi nen sang + phong to de nhin ro dang chon */
+.pill:focus, .sq-btn:focus, .karaoke:focus, .paste:focus, .tbtn:focus, .vbtn:focus, .qbtn:focus, .sbtn:focus,
+.circle-btn:focus, .mic-btn:focus, .logo:focus, .catdel:focus, .addcat:focus { transform: scale(1.1); }
+.pill:not(.clear):focus, .sq-btn:focus, .karaoke:focus, .paste:focus, .sbtn:not(.red):focus, .addcat:focus { background: #29B6F6 !important; color: #00131A !important; }
+.pill.clear:focus, .sbtn.red:focus, .catdel:focus { background: #FF1744 !important; color: #fff !important; }
+.catrow:focus, .setrow:focus, .more:focus { background: #2B5FA8 !important; color: #fff; }
+.card:focus { background: var(--focus-card) !important; }
+
+/* ---------------------------------------------------------------- thanh tren */
+#topbar { height: 76px; display: flex; align-items: center; flex: 0 0 76px; }
+.logo { width: 80px; height: 62px; border-radius: 16px; border: 3px solid transparent; padding: 4px; display: flex; align-items: center; justify-content: center; }
+.logo img { max-width: 100%; max-height: 100%; }
+.title-col { margin-left: 14px; flex-shrink: 0; white-space: nowrap; }
+.title-col .t1 { font-size: 30px; font-weight: 700; line-height: 36px; white-space: nowrap; }
+.title-col .t2 { font-size: 16px; color: var(--muted); white-space: nowrap; }
+.tag { margin-left: 14px; background: var(--red); color: #fff; font-size: 18px; font-weight: 700; padding: 4px 12px; border-radius: 8px; }
+.remote-st { display: flex; align-items: center; margin-left: 36px; }
+.remote-st svg { width: 26px; height: 26px; margin-right: 6px; color: #666677; }
+.remote-st.on svg { color: var(--green); }
+.remote-st span { font-size: 22px; color: var(--muted); }
+.remote-st.on span { color: var(--green); }
+.circle-btn { width: 56px; height: 56px; border-radius: 28px; border: 3px solid transparent; display: flex; align-items: center; justify-content: center; color: #fff; position: relative; }
+.circle-btn svg { width: 28px; height: 28px; }
+.circle-btn .badge { position: absolute; right: -4px; top: -4px; min-width: 22px; height: 22px; border-radius: 11px; background: var(--red); color: #fff; font-size: 14px; font-weight: 700; text-align: center; line-height: 22px; padding: 0 4px; }
+.sq-btn { width: 56px; height: 56px; border-radius: 18px; background: var(--panel); border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; color: var(--txt); }
+.sq-btn svg { width: 28px; height: 28px; }
+.sq-btn:focus { background: var(--focus); }
+.spacer { flex: 1; }
+.chip-net { height: 56px; border-radius: 28px; background: var(--panel); border: 2px solid var(--border); padding: 0 18px; display: flex; align-items: center; margin-right: 14px; font-size: 20px; }
+.chip-net svg { width: 26px; height: 26px; margin-right: 8px; }
+#clock { font-size: 30px; font-weight: 700; min-width: 76px; text-align: right; }
+
+/* ---------------------------------------------------------------- than */
+#body { flex: 1; display: flex; margin-top: 8px; min-height: 0; }
+#center { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+#nowPanel { width: 520px; margin-left: 16px; background: var(--panel); border: 2px solid var(--border); border-radius: 28px; padding: 16px 20px 18px 20px; flex: 0 0 520px; display: flex; flex-direction: column; }
+
+/* hang tim kiem */
+#barRow { height: 68px; flex: 0 0 68px; display: flex; align-items: center; }
+.mic-btn { width: 68px; height: 68px; border-radius: 34px; background: var(--red); border: 3px solid rgba(255,255,255,.33); display: flex; align-items: center; justify-content: center; color: #fff; flex: 0 0 68px; opacity: .55; }
+.mic-btn svg { width: 30px; height: 30px; }
+#searchField { flex: 1; height: 68px; margin-left: 14px; border-radius: 34px; background: var(--panel2); border: 3px solid var(--red); display: flex; align-items: center; padding: 0 10px 0 22px; min-width: 0; }
+#searchField.focus { background: var(--panel); border-color: var(--cyan); }
+#searchField > svg { width: 30px; height: 30px; margin-right: 6px; flex: 0 0 30px; }
+#searchEt { flex: 1; min-width: 0; height: 60px; border: 0; background: transparent; font-size: 26px; color: var(--txt); padding: 0 8px; outline: none; }
+#searchEt::-webkit-input-placeholder { color: var(--muted); }
+.pill { height: 52px; border-radius: 26px; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; padding: 0 26px; margin-left: 8px; border: 2px solid var(--btn-border); background: var(--btn); white-space: nowrap; flex: 0 0 auto; }
+.pill:focus { background: var(--focus2); }
+.pill.clear { background: rgba(255,23,68,.33); border-color: var(--red); }
+.pill.clear:focus { background: var(--red); }
+.pill.cat { background: var(--red); border-color: var(--red); color: #fff; padding: 0 16px 0 20px; }
+.pill.cat svg { width: 24px; height: 24px; }
+.pill.cat .lbl { margin: 0 4px 0 8px; }
+.pill.cat .chev { width: 22px; height: 22px; }
+.karaoke { height: 68px; margin-left: 14px; border-radius: 34px; background: var(--panel); border: 2px solid var(--border); padding: 0 22px; display: flex; align-items: center; font-size: 24px; font-weight: 700; color: var(--txt2); white-space: nowrap; flex: 0 0 auto; }
+.karaoke .dot { width: 14px; height: 14px; border-radius: 7px; background: #6A6A80; margin-right: 10px; }
+.karaoke:focus { background: var(--focus); }
+.karaoke.on { background: var(--red); border-color: var(--red); color: #fff; }
+.karaoke.on .dot { background: #fff; }
+.karaoke.on:focus { background: var(--red); }
+
+/* luoi ket qua */
+#mid { flex: 1; display: flex; margin-top: 8px; min-height: 0; }
+#gcol { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+#status { font-size: 20px; color: var(--muted); margin: 6px 6px 6px 8px; height: 28px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; flex: 0 0 auto; }
+.scroll { overflow: hidden; position: relative; }
+#gridScroll { flex: 1; padding: 6px 4px 20px 4px; }
+#grid { position: relative; }
+.grow { display: flex; margin-bottom: 14px; }
+.card { background: var(--panel); border: 2px solid var(--border); border-radius: 18px; padding: 8px 8px 10px 8px; margin-right: 14px; display: block; flex: 0 0 auto; overflow: visible; }
+.card:last-child { margin-right: 0; }
+.card:focus { background: var(--focus-card); border-width: 4px; padding: 6px 6px 8px 6px; }
+.card .th { position: relative; background: var(--thumb); overflow: hidden; border-radius: 4px; }
+.card .th img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+.card .dur { position: absolute; right: 8px; bottom: 8px; background: rgba(0,0,0,.8); color: #fff; font-size: 16px; font-weight: 700; padding: 2px 8px; border-radius: 6px; }
+.card .heart { position: absolute; left: 8px; top: 8px; width: 30px; height: 30px; color: var(--pink); display: none; }
+.card .heart.on { display: block; }
+.card .pl-tag { position: absolute; left: 8px; top: 8px; background: rgba(198,40,40,.8); color: #fff; font-size: 15px; font-weight: 700; padding: 2px 8px; border-radius: 6px; }
+.card .ctitle { font-size: 21px; font-weight: 700; margin-top: 10px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.card .cch { font-size: 18px; color: var(--muted); margin-top: 2px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.card.horiz { display: flex; align-items: flex-start; background: transparent; border-color: transparent; padding: 10px; }
+.card.horiz:focus { background: var(--focus-card); border-color: var(--red); padding: 8px; }
+.card.horiz .th { flex: 0 0 auto; border-radius: 14px; }
+.card.horiz .tcol { flex: 1; min-width: 0; margin-left: 20px; margin-right: 8px; }
+.card.horiz .ctitle { font-size: 25px; margin-top: 0; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
+.card.horiz.chan { align-items: center; }
+.card .cmeta { font-size: 18px; color: var(--muted); margin-top: 6px; }
+.card .crow { display: flex; align-items: center; margin-top: 8px; }
+.card .crow .av { margin-right: 10px; flex: 0 0 auto; }
+.card .crow .cch { margin-top: 0; font-size: 19px; }
+.card .cdesc { font-size: 17px; color: var(--muted); margin-top: 8px; line-height: 1.3; max-height: 44px; overflow: hidden; }
+.card .cbadges { margin-top: 8px; }
+.card .cb { display: inline-block; font-size: 15px; font-weight: 700; background: rgba(128,128,128,.28); border-radius: 6px; padding: 2px 8px; margin-right: 8px; }
+.card .vf { display: inline-block; width: 16px; height: 16px; vertical-align: -2px; opacity: .7; }
+.card .vf svg { width: 16px; height: 16px; fill: currentColor; }
+.card .av { position: relative; border-radius: 50%; background: #5a5a66; color: #fff; text-align: center; font-weight: 700; overflow: hidden; }
+.card .av img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+.card .gbody { display: flex; align-items: flex-start; margin-top: 10px; }
+.card .gbody .av { margin-right: 12px; flex: 0 0 auto; }
+.card .gbody .gtxt { flex: 1; min-width: 0; }
+.card .gbody .ctitle { margin-top: 0; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 20px; line-height: 1.25; }
+.card.chan { position: relative; }
+.card .chth { margin: 12px auto 0 auto; border-radius: 50%; overflow: hidden; }
+.card .ctr { text-align: center; }
+.card .dur.live { background: #d50000; }
+.more { background: var(--panel); border: 2px solid var(--border); border-radius: 18px; padding: 16px 8px; text-align: center; font-size: 24px; font-weight: 700; margin-bottom: 14px; }
+.more:focus { background: var(--focus-card); border-width: 4px; padding: 14px 6px; }
+
+/* hang doi */
+#queuePanel { width: 456px; margin-left: 16px; flex: 0 0 456px; background: var(--panel); border: 2px solid var(--border); border-radius: 28px; padding: 16px 18px 14px 18px; display: flex; flex-direction: column; min-height: 0; }
+.qhead { display: flex; align-items: center; flex: 0 0 auto; }
+.qhead .t { flex: 1; font-size: 24px; font-weight: 700; }
+.qhead .cnt { background: var(--panel2); font-size: 18px; font-weight: 700; padding: 4px 14px; border-radius: 18px; }
+#queueScroll { flex: 1; margin-top: 10px; min-height: 0; padding: 2px; }
+.qrow { display: flex; align-items: flex-start; padding: 8px; margin-bottom: 6px; border-radius: 18px; }
+.qrow .num { width: 30px; font-size: 22px; font-weight: 700; color: var(--muted); margin-top: 4px; flex: 0 0 30px; }
+.qrow .qth { width: 100px; height: 56px; background: var(--thumb); flex: 0 0 100px; overflow: hidden; }
+.qrow .qth img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.qrow .qinfo { flex: 1; min-width: 0; margin-left: 12px; }
+.qrow .qt { font-size: 22px; font-weight: 700; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.qrow .qs { font-size: 18px; color: var(--muted); margin-top: 2px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.qbtns { display: flex; margin-top: 8px; }
+.qbtn { width: 52px; height: 42px; border-radius: 14px; background: var(--panel2); border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; margin-right: 8px; }
+.qbtn:last-child { margin-right: 0; }
+.qbtn svg { width: 24px; height: 24px; }
+.qbtn.red { background: var(--red); border-color: var(--red); color: #fff; }
+.qbtn.off { opacity: .35; }
+.qbtn.fav { color: var(--pink); border-color: var(--pink); }
+.qbtn:focus { border-width: 3px; }
+.qempty { font-size: 19px; color: var(--muted); padding: 20px 8px 0 8px; line-height: 1.35; }
+.qfoot { display: flex; align-items: center; margin-top: 8px; flex: 0 0 auto; }
+.qfoot .tot { flex: 1; font-size: 18px; color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.paste { font-size: 22px; font-weight: 700; color: var(--red); padding: 6px 14px; border-radius: 14px; border: 3px solid transparent; }
+.paste:focus { background: var(--focus); }
+.paste.save { color: #00C853; margin-right: 4px; }
+#favTabs { display: none; flex: 0 0 auto; margin: 2px 4px 8px 4px; }
+.ftab { flex: 1; height: 60px; margin-right: 12px; border-radius: 18px; background: var(--panel2); border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 800; white-space: nowrap; }
+.ftab:last-child { margin-right: 0; }
+.ftab.on { background: #C2185B; border-color: #FF4D8D; color: #fff; }
+.ftab:focus { transform: scale(1.04); }
+.plrow { display: flex; align-items: center; flex: 1; min-width: 0; background: var(--panel); border: 2px solid var(--border); border-radius: 18px; padding: 10px 16px; }
+.plrow:focus { background: var(--focus-card) !important; border-width: 4px; padding: 8px 14px; }
+.plrow .pth { flex: 0 0 auto; width: 160px; height: 90px; border-radius: 10px; background: var(--thumb); position: relative; overflow: hidden; }
+.plrow .pth img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+.plrow .pcol { flex: 1; min-width: 0; margin-left: 20px; }
+.plrow .pname { font-size: 28px; font-weight: 800; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.plrow .pmeta { font-size: 20px; color: var(--muted); margin-top: 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.plrow .ptag { flex: 0 0 auto; margin-left: 16px; font-size: 16px; font-weight: 700; padding: 4px 12px; border-radius: 8px; background: rgba(198,40,40,.85); color: #fff; }
+.plrow .ptag.saved { background: #00838F; }
+.card .heart.pl { left: auto; right: 8px; }
+#favBar { display: none; flex: 0 0 auto; flex-wrap: wrap; align-items: center; margin: 8px 4px 0 4px; }
+.fbtn { flex: 0 0 auto; height: 62px; padding: 0 34px; margin-right: 14px; border-radius: 18px; background: var(--panel2); border: 2px solid var(--border); display: flex; align-items: center; font-size: 24px; font-weight: 800; white-space: nowrap; }
+.fbtn.bc { color: #40C4FF; }
+.fbtn.bk { color: #00C853; }
+.fbtn.rs { color: #FFB300; }
+.fbtn.pl { color: #FF4D8D; }
+.fbtn:focus { transform: scale(1.06); }
+#favInfo { flex: 1 0 100%; min-width: 0; margin: 6px 6px 0 6px; font-size: 19px; line-height: 1.25; color: var(--muted); white-space: pre-line; }
+/* hop xac nhan xoa: to, ro, mau do, giua man hinh */
+.sheet.cdel { border: 6px solid #FF1744; }
+.cdel .ct { font-size: 48px; font-weight: 800; color: #FF1744; text-align: center; }
+.cdel .cn { font-size: 32px; font-weight: 700; margin-top: 18px; text-align: center; overflow-wrap: anywhere; }
+.cdel .cs { font-size: 22px; color: var(--muted); margin-top: 12px; text-align: center; }
+.cdel .row2 { justify-content: center; }
+.cdel .sbtn { height: 92px; font-size: 38px; padding: 0 56px; margin-top: 26px; }
+
+/* dang phat */
+.nhead { display: flex; align-items: center; }
+.nhead svg { width: 24px; height: 24px; color: var(--red); }
+.nhead .t { font-size: 24px; font-weight: 700; margin-left: 6px; }
+.nhead .eq { width: 26px; height: 26px; }
+#slot { width: 100%; height: 270px; margin-top: 12px; flex: 0 0 270px; }
+#nowTitle { font-size: 30px; font-weight: 700; margin-top: 14px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#nowSub { font-size: 22px; color: var(--muted); margin-top: 2px; height: 28px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.prog { display: flex; align-items: center; margin-top: 12px; }
+.prog .tm { font-size: 19px; color: var(--muted); }
+#seekSlider { flex: 1; height: 52px; margin: 0 6px; border-radius: 14px; border: 3px solid transparent; position: relative; }
+#seekSlider:focus { background: var(--focus); }
+#seekSlider .strack { position: absolute; left: 12px; right: 12px; top: 19px; height: 8px; border-radius: 4px; background: var(--btn); overflow: hidden; }
+#seekSlider .sknob { position: absolute; top: 11px; width: 24px; height: 24px; border-radius: 12px; background: var(--txt); margin-left: -12px; left: 12px; }
+.prog .fill { height: 100%; width: 0%; background: var(--red); border-radius: 4px; }
+.ctr { display: flex; margin-top: 16px; }
+.tbtn { flex: 1; height: 76px; border-radius: 24px; background: var(--panel2); border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; margin-right: 8px; position: relative; }
+.tbtn:last-child { margin-right: 0; }
+.tbtn svg { width: 30px; height: 30px; }
+.tbtn .s10 { position: absolute; font-size: 12px; font-weight: 800; bottom: 12px; }
+.tbtn.red { background: var(--red); border-color: var(--red); color: #fff; }
+.tbtn.rep-on { background: rgba(255,23,68,.2); border-color: var(--red); color: var(--red); }
+.tbtn.rep-off svg { color: var(--muted); }
+.tbtn.fav-off svg { color: var(--muted); }
+.tbtn.fav-on { background: rgba(255,77,141,.2); border-color: var(--pink); color: var(--pink); }
+.ctr + .ctr { margin-top: 12px; }
+.ctr + .ctr .tbtn { height: 64px; }
+.tbtn:focus { border-width: 4px; }
+.volrow { display: flex; align-items: center; margin-top: 16px; }
+.vbtn { width: 60px; height: 60px; border-radius: 20px; background: var(--panel2); border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; flex: 0 0 60px; }
+.vbtn svg { width: 28px; height: 28px; }
+.vbtn:focus { background: var(--focus); border-width: 3px; }
+#volSlider { flex: 1; height: 60px; margin: 0 12px; border-radius: 16px; border: 3px solid transparent; position: relative; }
+#volSlider:focus { background: var(--focus); }
+#volSlider .track { position: absolute; left: 12px; right: 12px; top: 26px; height: 8px; border-radius: 4px; background: var(--btn); }
+#volSlider .vfill { position: absolute; left: 0; top: 0; height: 100%; width: 0%; border-radius: 4px; background: var(--red); }
+#volSlider .knob { position: absolute; top: 18px; width: 24px; height: 24px; border-radius: 12px; background: var(--txt); margin-left: -12px; left: 12px; }
+#qualText { font-size: 18px; color: var(--muted); text-align: center; margin-top: 14px; }
+
+/* khung video (nho <-> toan man hinh) */
+#videoBox { position: absolute; left: 0; top: 0; width: 0; height: 0; background: #000; overflow: hidden; z-index: 5; }
+#videoBox.full { z-index: 8; }
+#videoBox.avp { background: transparent; }
+#vidIdle { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: #000; color: var(--muted); font-size: 22px; font-weight: 700; display: none; align-items: center; justify-content: center; text-align: center; padding: 0 20px; white-space: pre-line; }
+#vidIdle.show { display: flex; }
+#vidIdle { color: #9A9AB0; }
+.vtag { position: absolute; top: 12px; font-size: 16px; font-weight: 700; color: #fff; padding: 3px 10px; border-radius: 8px; }
+#resTag { left: 12px; background: rgba(0,0,0,.6); }
+#nowBadge { right: 12px; background: var(--red); }
+#countdown { position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 60px; background: rgba(0,0,0,.67); border: 4px solid #FF4D8D; color: #fff; font-size: 72px; font-weight: 700; text-align: center; line-height: 112px; display: none; }
+#fsBtn { position: absolute; right: 12px; bottom: 12px; width: 60px; height: 60px; border-radius: 30px; background: rgba(0,0,0,.6); border: 2px solid rgba(255,255,255,.33); color: #fff; display: flex; align-items: center; justify-content: center; }
+#fsBtn svg { width: 30px; height: 30px; }
+#fsBtn:focus { background: rgba(0,0,0,.8); border-width: 4px; }
+#videoBox.full .vtag, #videoBox.full #fsBtn, #videoBox.full #countdown { display: none !important; }
+
+/* thanh am luong & thong bao nhanh */
+#volBox { position: absolute; left: 50%; bottom: 162px; transform: translateX(-50%); background: rgba(0,0,0,.7); border-radius: 16px; padding: 16px 32px 20px 32px; text-align: center; z-index: 30; display: none; }
+#volText { font-size: 28px; font-weight: 700; color: #fff; }
+#volBar { width: 360px; height: 10px; border-radius: 5px; background: rgba(255,255,255,.4); margin-top: 10px; overflow: hidden; }
+#volFill { height: 100%; width: 0%; background: var(--red); }
+#toast { position: absolute; left: 50%; bottom: 70px; transform: translateX(-50%); max-width: 1200px; background: rgba(30,30,40,.95); color: #fff; font-size: 26px; padding: 14px 30px; border-radius: 30px; z-index: 60; display: none; text-align: center; border: 2px solid rgba(255,255,255,.2); }
+#fx { position: fixed; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; }
+
+/* hop thoai */
+#modalRoot { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 40; pointer-events: none; }
+.overlay { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; pointer-events: auto; }
+.overlay.drop { align-items: flex-start; justify-content: flex-start; background: rgba(0,0,0,.35); }
+.sheet { background: var(--panel); border: 2px solid var(--border); border-radius: 28px; padding: 24px 28px 22px 28px; max-height: 1040px; }
+.sheet h2 { margin: 0; font-size: 32px; font-weight: 700; }
+.sheet .muted { color: var(--muted); font-size: 18px; margin-top: 6px; line-height: 1.3; }
+.sbtn { height: 56px; border-radius: 20px; background: var(--btn); border: 2px solid var(--btn-border); display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700; margin-top: 10px; padding: 0 22px; white-space: nowrap; }
+.sbtn svg { width: 26px; height: 26px; margin-right: 12px; }
+.sbtn.red { background: var(--red); border-color: var(--red); color: #fff; }
+.sbtn:focus { background: var(--focus2); border-width: 3px; }
+.sbtn.red:focus { background: var(--red); }
+.sbtn.on { background: #00838F; border-color: #00838F; color: #fff; }
+.row2 { display: flex; }
+.row2 .sbtn { margin-right: 10px; margin-top: 14px; }
+.row2 .sbtn:last-child { margin-right: 0; }
+.field { width: 100%; height: 62px; border-radius: 18px; background: var(--panel2); border: 3px solid var(--border); padding: 0 18px; font-size: 24px; margin-top: 16px; outline: none; color: var(--txt); }
+.field:focus { border-color: var(--cyan); }
+.sec { font-size: 18px; font-weight: 700; color: var(--muted); margin: 14px 8px 8px 8px; }
+.setrow { height: 62px; border-radius: 18px; background: var(--btn); border: 2px solid var(--btn-border); display: flex; align-items: center; padding: 0 22px; margin-top: 10px; font-size: 24px; font-weight: 600; }
+.setrow .v { margin-left: auto; color: var(--cyan); font-weight: 700; padding-left: 20px; max-width: 480px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.setrow:focus { background: var(--focus2); border-width: 3px; }
+.catrow { display: flex; align-items: center; height: 58px; border-radius: 22px; padding: 0 20px; margin-bottom: 6px; border: 3px solid transparent; }
+.catrow svg { width: 28px; height: 28px; color: var(--muted); flex: 0 0 28px; }
+.catrow .n { flex: 1; font-size: 24px; margin-left: 14px; color: var(--txt2); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.catrow.sel { background: var(--red); }
+.catrow.sel svg, .catrow.sel .n { color: #fff; font-weight: 700; }
+.catrow:focus { background: var(--focus); }
+.catrow.sel:focus { background: var(--red); }
+.catdel { height: 38px; border-radius: 16px; background: rgba(255,23,68,.33); border: 2px solid var(--red); color: var(--txt); font-size: 18px; font-weight: 700; padding: 0 14px; margin-left: 8px; display: flex; align-items: center; flex: 0 0 auto; }
+.catdel:focus { background: var(--red); border-width: 3px; color: #fff; }
+.addcat { display: flex; align-items: center; justify-content: center; height: 58px; border-radius: 22px; border: 2px dashed var(--border); font-size: 22px; }
+.addcat svg { width: 26px; height: 26px; margin-right: 10px; }
+.addcat:focus { background: var(--focus); border-style: solid; }
+.qrbox { width: 300px; height: 300px; background: #fff; border-radius: 16px; margin: 16px auto 0 auto; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.qrbox canvas { width: 280px; height: 280px; image-rendering: pixelated; }
+.center { text-align: center; }
+
+/* Dong chu chay: bai tiep theo */
+#nextBanner { position: absolute; left: 0; top: 0; width: 1920px; height: 76px; z-index: 50; overflow: hidden; background: rgba(0,0,0,.82); border-bottom: 3px solid #FF4D8D; pointer-events: none; }
+#nextBanner .mq { position: absolute; left: 0; top: 0; line-height: 73px; font-size: 36px; font-weight: 600; color: #fff; white-space: nowrap; will-change: transform; }
+@keyframes nbScroll { from { transform: translateX(1920px); } to { transform: translateX(-100%); } }
+@-webkit-keyframes nbScroll { from { -webkit-transform: translateX(1920px); } to { -webkit-transform: translateX(-100%); } }
+
+/* Backup Center */
+.bcbox { max-height: 640px; overflow-y: auto; margin-top: 14px; }
+.bkrow { display: flex; align-items: center; padding: 8px 6px; border-bottom: 1px solid var(--border); }
+.bkinf { flex: 1; min-width: 0; }
+.bkd { font-size: 28px; font-weight: 800; }
+.bkc { font-size: 20px; color: var(--muted); margin-top: 2px; }
+.bkrow .sbtn { margin-top: 0; margin-left: 12px; height: 54px; }
+
+/* Trang chu tu hoc */
+.hchips { display: flex; flex-wrap: wrap; margin: 2px 4px 2px 4px; }
+.hchip { height: 54px; border-radius: 27px; background: var(--panel2); border: 2px solid var(--border); padding: 0 22px; margin: 0 10px 10px 0; display: flex; align-items: center; font-size: 22px; font-weight: 700; white-space: nowrap; flex: 0 0 auto; }
+.hchip svg { width: 24px; height: 24px; margin-right: 10px; color: var(--muted); }
+.hchip.fav { background: #C2185B; border-color: #FF4D8D; color: #fff; }
+.hchip.fav svg { color: #fff; }
+.hchip:focus { transform: scale(1.06); background: var(--focus-card) !important; }
+.hchip.fav:focus { background: #E91E78 !important; }
+.hsec { margin: 0 0 6px 0; }
+.hhead { display: flex; align-items: baseline; margin: 12px 8px 10px 8px; min-width: 0; }
+.hhead .ht { font-size: 28px; font-weight: 800; flex: 0 0 auto; }
+.hhead .hs { font-size: 18px; color: var(--muted); margin-left: 14px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0; }
+.hnote { font-size: 20px; color: var(--muted); padding: 10px 12px; line-height: 1.4; }
+.hnote.big { font-size: 24px; padding: 30px 12px; line-height: 1.5; }
+
+/* the nho tren Trang chu */
+.card.horiz.comp { background: var(--panel); border-color: var(--border); padding: 8px; margin-right: 14px; }
+.card.horiz.comp:focus { background: var(--focus-card); border-color: #fff; padding: 6px; }
+.card.horiz.comp .th { border-radius: 8px; }
+.card.horiz.comp .tcol { margin-left: 14px; margin-right: 2px; }
+.card.horiz.comp .ctitle { font-size: 20px; line-height: 1.2; }
+.card.horiz.comp .cch { font-size: 17px; margin-top: 4px; }
+.card.horiz.comp .cmeta { font-size: 16px; margin-top: 2px; }
+.card.horiz.comp .dur { font-size: 13px; padding: 1px 6px; right: 5px; bottom: 5px; }
+
+.hchip.mix { background: #00838F; border-color: #26C6DA; color: #fff; }
+.hchip.mix svg { color: #fff; }
+.hchip.mix:focus { background: #00ACC1 !important; }
+.hchip.sugbtn { background: #6A1B9A; border-color: #BA68C8; color: #fff; }
+.hchip.sugbtn svg { color: #fff; }
+.hchip.sugbtn:focus { background: #8E24AA !important; }
+#sugSec .sugsec .hhead { margin-top: 4px; }
+
+/* O tim kiem: to sang NGUYEN khung vien thuoc, khong to hinh chu nhat ben trong */
+#searchEt:focus { border-color: transparent !important; box-shadow: none !important; }
+#searchField.focus { border-color: #fff !important; box-shadow: 0 0 0 5px #00E5FF, 0 0 0 9px rgba(255,255,255,.9), 0 0 36px 14px rgba(0,229,255,.65); position: relative; z-index: 6; }
+
+/* Goi y khi go */
+#sugBox { position: absolute; display: none; z-index: 9; background: var(--panel); border: 2px solid var(--border); border-radius: 28px; padding: 10px 10px 6px 10px; box-shadow: 0 16px 40px rgba(0,0,0,.6); }
+.sugrow { height: 60px; display: flex; align-items: center; padding: 0 20px; margin-bottom: 4px; border-radius: 20px; font-size: 26px; font-weight: 600; border: 2px solid transparent; }
+.sugrow svg { width: 26px; height: 26px; margin-right: 16px; color: var(--muted); flex: 0 0 26px; }
+.sugrow.hit svg { color: var(--pink); }
+.sugrow .st { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.sugrow .sg { flex: 0 0 auto; margin-left: 16px; font-size: 17px; font-weight: 700; padding: 3px 12px; border-radius: 10px; background: rgba(128,128,128,.28); color: var(--muted); }
+.sugrow:focus { background: var(--focus-card) !important; }
+
+
+/* ===== Tim nhanh · Ca si · Chon cum tu · Bai giong ===== */
+.hquick { align-items: center; margin-top: 0; }
+.hquick .hlab { font-size: 18px; font-weight: 700; color: var(--muted); margin: 0 14px 10px 6px; flex: 0 0 auto; }
+.hchip.q { height: 46px; border-radius: 23px; font-size: 20px; padding: 0 18px; background: transparent; border-style: dashed; }
+.hchip.q svg { width: 20px; height: 20px; margin-right: 8px; }
+.hchip.q.add { padding: 0 14px; }
+.hchip.q.add svg { margin-right: 0; }
+.hsing { display: flex; flex-wrap: wrap; margin: 0 4px; }
+.sing { width: 138px; margin: 0 10px 6px 0; padding: 8px 4px 10px 4px; border-radius: 22px; border: 2px solid transparent; text-align: center; flex: 0 0 auto; }
+.sing .sav { position: relative; width: 104px; height: 104px; border-radius: 52px; margin: 0 auto; overflow: hidden; background: #5a5a66; color: #fff; font-size: 48px; font-weight: 700; line-height: 104px; }
+.sing .sav img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+.sing .sn { margin-top: 8px; font-size: 18px; font-weight: 700; line-height: 22px; height: 44px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.sing:focus { transform: scale(1.06); background: var(--focus-card); border-color: #fff; }
+
+.mic-btn.kb-btn { opacity: 1; background: #1E88E5; }
+#sugKb { display: none; flex-wrap: wrap; padding: 4px 4px 0 4px; border-bottom: 2px solid var(--border); margin-bottom: 8px; }
+.kbchip { height: 50px; line-height: 46px; border-radius: 25px; padding: 0 20px; margin: 0 8px 8px 0; background: var(--panel2); border: 2px solid var(--border); font-size: 22px; font-weight: 700; white-space: nowrap; max-width: 280px; overflow: hidden; text-overflow: ellipsis; flex: 0 0 auto; }
+.kbchip.sing { background: #1A3A5C; border-color: #29B6F6; width: auto; margin-right: 8px; padding: 0 20px; text-align: left; }
+.kbchip.ctl { color: var(--muted); }
+.kbchip.go { background: var(--red); border-color: var(--red); color: #fff; }
+.kbchip:focus { transform: scale(1.08); background: #29B6F6 !important; color: #00131A !important; }
+.kbchip.go:focus { background: #FF1744 !important; color: #fff !important; }
+.sugrow .sg2 { display: none; }
+.sugrow:focus .sg1 { display: none; }
+.sugrow:focus .sg2 { display: block; }
+
+.tbtn.wide { flex: 2.4; font-size: 20px; font-weight: 700; }
+.tbtn.wide svg { width: 26px; height: 26px; margin-right: 8px; }
+.hchip.q { height: 42px; border-radius: 21px; font-size: 18px; padding: 0 14px; margin: 0 8px 8px 0; }
+.hchip.q svg { display: none; }
+.hchip.q.add { padding: 0 12px; }
+.hchip.q.add svg { display: block; width: 20px; height: 20px; margin: 0; }
+.hquick .hlab { font-size: 16px; margin: 0 10px 8px 6px; }
+
+/* ===== Thanh loc nhanh tren dong trang thai · Radio ===== */
+#gcol { position: relative; }
+#fltBar { position: relative; flex: 1; min-width: 0; margin-left: 20px; height: 44px; display: none; white-space: nowrap; }
+#fltBar .fchip { height: 40px; line-height: 36px; padding: 0 18px; margin-right: 10px; border-radius: 20px; font-size: 19px; font-weight: 700; border: 2px solid var(--border); background: var(--panel2); display: inline-block; vertical-align: top; max-width: 300px; overflow: hidden; text-overflow: ellipsis; }
+#fltBar .fchip.on { background: #1565C0; border-color: #42A5F5; color: #fff; }
+#fltBar .fchip.same { background: #1A3A5C; border-color: #29B6F6; color: #fff; }
+#fltBar .fchip.sug { background: var(--panel); border-color: var(--btn-border); }
+#fltBar .fchip.back { color: var(--muted); }
+#fltBar .fchip:focus { transform: scale(1.1); background: #29B6F6 !important; color: #00131A !important; border-color: #fff; }
+.tbtn.wide.radio-on { background: rgba(255,23,68,.2); border-color: var(--red); color: var(--red); }
+.sing .pin { position: absolute; right: 2px; top: 2px; width: 26px; height: 26px; border-radius: 13px; background: #FF4D8D; color: #fff; font-size: 14px; line-height: 26px; }
+.sing .sav { overflow: visible; }
+.sing .sav img { border-radius: 52px; }
+.sing .sav span { position: absolute; left: 0; right: 0; top: 0; }
+
+/* ===== v29: hang nut tron duoi o tim kiem · dong trang thai tren thanh tieu de · man hinh den ===== */
+#topbar #status { flex: 1; min-width: 0; margin: 0 20px 0 28px; height: auto; font-size: 21px; line-height: 28px; }
+#circRow { height: 68px; flex: 0 0 68px; display: flex; align-items: center; padding: 0 6px; }
+#circRow .circle-btn { margin-right: 16px; flex: 0 0 56px; }
+.sq-btn.on { border-color: var(--green); color: var(--green); }
+#blackout { position: fixed; left: 0; top: 0; width: 100%; height: 100%; background: #000; z-index: 2147483647; display: none; }
+body.bo, body.bo * { cursor: none !important; }
+#sugSec { display: none; padding-bottom: 4px; }
+
+/* ===== v31: nut an/hien hang cho ===== */
+body.noq #queuePanel { display: none; }
+.circle-btn.on { border-color: var(--green); }
+
+/* ===== v31: thanh chu de xo xuong o o nhap chu · chu Tim nhanh lon hon ===== */
+#sugTopics { display: none; flex-wrap: wrap; padding: 4px 4px 0 4px; border-bottom: 2px solid var(--border); margin-bottom: 8px; }
+.tpchip { height: 46px; line-height: 42px; border-radius: 23px; padding: 0 18px; margin: 0 8px 8px 0; background: var(--panel2); border: 2px solid var(--border); font-size: 21px; font-weight: 700; white-space: nowrap; flex: 0 0 auto; }
+.tpchip.sug { background: #C2185B; border-color: #FF4D8D; color: #fff; }
+.tpchip:focus { transform: scale(1.08); background: #29B6F6 !important; color: #00131A !important; border-color: #fff; }
+.hchip.q { height: 50px; border-radius: 25px; font-size: 23px; padding: 0 20px; margin: 0 10px 10px 0; }
+.hquick .hlab { font-size: 20px; margin: 0 12px 10px 6px; }
+
+/* ===== v32: hang Mix + Tim nhanh tren dau ket qua tim kiem ===== */
+#qbar { display: none; padding: 2px 0 0 0; }
+
+/* ===== v35: thanh tim kiem len thanh tren · dong trang thai duoi thanh tim kiem · 2 hang nut duoi thanh am luong ===== */
+#topbar #barRow { flex: 1 1 auto; min-width: 0; height: 68px; margin: 0 24px 0 28px; }
+#center > #status { flex: 0 0 28px; height: 28px; line-height: 28px; margin: 2px 6px 6px 14px; font-size: 21px; color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.brow { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; padding: 0 2px; }
+.brow + .brow { margin-top: 12px; }
+.circle-btn.big { width: 64px; height: 64px; border-radius: 32px; flex: 0 0 64px; }
+.circle-btn.big svg { width: 32px; height: 32px; }
+.circle-btn.sqb { background: var(--panel2); border: 2px solid var(--border); color: var(--txt); border-radius: 22px; }
+.circle-btn.sqb.on { border-color: var(--green); color: var(--green); }
+.circle-btn.fsb { flex-direction: column; line-height: 1; }
+.circle-btn.fsb .fsn { font-size: 27px; font-weight: 800; }
+.circle-btn.fsb .fsu { font-size: 12px; font-weight: 700; margin-top: 3px; opacity: .9; }
+.circle-btn.fsb.off .fsn { font-size: 19px; }
+.circle-btn.big:focus { transform: scale(1.1); }
+
+/* ===== v39: danh sach Da phat - moi bai co 3 nut: Them hang doi · Phat · Xoa ===== */
+.prow { display: flex; align-items: center; padding: 8px 10px; margin-bottom: 8px; border-radius: 18px; background: var(--panel2); border: 2px solid var(--border); }
+.prow .pinfo { flex: 1; min-width: 0; margin-right: 12px; }
+.prow .pt { font-size: 24px; font-weight: 700; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.prow .ps { font-size: 18px; color: var(--muted); margin-top: 2px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.prow .pbtns { display: flex; flex: 0 0 auto; }
+.prow .sbtn { margin: 0 0 0 10px; height: 54px; padding: 0 18px; font-size: 20px; }
+.prow .sbtn svg { width: 22px; height: 22px; margin-right: 8px; }
+.sbtn.del { background: rgba(255,23,68,.22); border-color: #FF1744; color: var(--txt); }
+.sbtn.del:focus { background: #FF1744 !important; color: #fff !important; }
+
+/* ===== v40: nut icon trong Bai da phat / bai trong danh sach · nut len dau hang doi · ban sao nut o hang tron ===== */
+.prow .sbtn.ico { width: 64px; padding: 0; justify-content: center; }
+.prow .sbtn.ico svg { margin: 0; width: 28px; height: 28px; }
+.prow .sbtn.ico span { display: none; }
+.prow .sbtn.fav { color: var(--pink); border-color: var(--pink); }
+.prow .sbtn.fav:focus { color: #fff !important; }
+.qbtns.q6 .qbtn { width: 42px; margin-right: 5px; }
+.qbtns.q6 .qbtn:last-child { margin-right: 0; }
+#circRow .circle-btn.fsb { flex-direction: column; line-height: 1; }
+#circRow .circle-btn.fsb .fsn { font-size: 22px; font-weight: 800; }
+#circRow .circle-btn.fsb .fsu { font-size: 10px; font-weight: 700; margin-top: 2px; opacity: .9; }
+#circRow .circle-btn.fsb.off .fsn { font-size: 15px; }
+
+/* ===== v41: Cai dat 2 cot · nut QR/Cai dat/Giao dien co mau ===== */
+.setlist { display: flex; flex-wrap: wrap; justify-content: space-between; }
+.setlist .setrow { width: calc(50% - 6px); font-size: 22px; padding: 0 18px; }
+.setlist .setrow > span:first-child { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.setlist .setrow .v { margin-left: 14px; padding-left: 0; flex: 0 0 auto; max-width: 280px; }
+.circle-btn.big.sqb[style] { color: #fff; border-color: transparent; }
+.circle-btn.big.sqb.on[style] { border-color: var(--green); }
+
+/* ===== v42: bang nut nhanh (phim do) ===== */
+.qk .qkh { font-size: 22px; font-weight: 700; color: var(--muted); margin-bottom: 10px; }
+.qk .qkb { display: flex; flex-wrap: wrap; width: 440px; }
+.qk .qkbtn { width: 76px; height: 76px; padding: 0; margin: 0 10px 10px 0; border-radius: 22px; }
+.qk .qkbtn svg { width: 36px; height: 36px; margin: 0; }
+.qk .qkbtn span { font-size: 22px; font-weight: 800; }
+.qk .qkbtn svg + span { display: none; }
+
+.qk .qkbtn span { white-space: nowrap; }
+
+/* ===== v43: bang nut nhanh xep vong tron quanh con tro ===== */
+.sheet.qradsheet { background: transparent; border: none; padding: 0; box-shadow: none; }
+.qrad { position: relative; }
+.qrad .circle-btn.qr { position: absolute; flex: none; margin: 0; box-shadow: 0 4px 14px rgba(0,0,0,.5); }
+.qrad .circle-btn.qr svg { width: 40px; height: 40px; }
+.qrad .circle-btn.qr:focus { border-color: #fff; transform: scale(1.22); z-index: 2; }
+
+/* ===== v44: nut Che do (thay nut Karaoke) ===== */
+.karaoke.modebtn { background: #1565C0; border-color: #1565C0; color: #fff; padding: 0 16px 0 20px; }
+.karaoke.modebtn svg { width: 24px; height: 24px; }
+.karaoke.modebtn .lbl { margin: 0 4px 0 8px; }
+.karaoke.modebtn .chev { width: 22px; height: 22px; }
+.karaoke.modebtn:focus { background: #29B6F6; border-color: #29B6F6; color: #00131A; }
+.catrow svg:last-child:not(:first-child) { color: #fff; margin-left: 8px; }
+
+/* ===== v44b: nut Karaoke dang BAT ===== */
+.circle-btn.kbtn.kon { background: #FF1744 !important; border-color: #fff; box-shadow: 0 0 0 3px rgba(255,23,68,.45); }
+
+/* icon Karaoke (micro + not nhac) dung anh img/karaoke.png lam mat na, lay mau chu cua nut */
+.kico { display: block; width: 34px; height: 34px; background: currentColor; -webkit-mask: url(../img/karaoke.png) center / contain no-repeat; mask: url(../img/karaoke.png) center / contain no-repeat; }
+#circRow .kico { width: 32px; height: 32px; }
+.circle-btn.big .kico { width: 40px; height: 40px; }
+.qrad .circle-btn.qr .kico { width: 54px; height: 54px; }
+
+/* Karaoke tren dau menu Danh Muc */
+.addcat.karacat { justify-content: flex-start; padding: 0 22px; border-style: solid; border-color: #8E24AA; background: rgba(142,36,170,.18); font-weight: 700; }
+.addcat.karacat .kico { width: 34px; height: 34px; margin-right: 12px; }
+.addcat.karacat .kl { flex: 1; }
+.addcat.karacat .ks { font-size: 20px; padding: 4px 14px; border-radius: 14px; background: #455A64; color: #fff; }
+.addcat.karacat.kon { background: #FF1744; border-color: #FF1744; color: #fff; }
+.addcat.karacat.kon .ks { background: #fff; color: #FF1744; }
+
+/* ---- Profile: nut ben phai nut wifi, bieu tuong, luoi chon bieu tuong ---- */
+.pfbtn { height: 56px; border-radius: 28px; background: var(--panel); border: 2px solid var(--border); padding: 0 18px 0 8px; display: flex; align-items: center; margin-right: 24px; font-size: 20px; font-weight: 700; flex: 0 0 auto; max-width: 250px; }
+.pfbtn .pfn { max-width: 170px; margin-left: 10px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.pficon { width: 40px; height: 40px; flex: 0 0 40px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 22px; line-height: 1; }
+.catrow .pficon { margin-right: 2px; }
+.catrow .pfem { width: 40px; flex: 0 0 40px; text-align: center; font-size: 28px; color: var(--muted); }
+.pfgrid { display: flex; flex-wrap: wrap; margin: 4px 0 6px 0; }
+.pfcell { width: 84px; height: 84px; border-radius: 50%; margin: 6px 14px 6px 0; display: flex; align-items: center; justify-content: center; font-size: 42px; border: 5px solid transparent; box-sizing: border-box; }
+.pfcell.sel { border-color: #fff; }

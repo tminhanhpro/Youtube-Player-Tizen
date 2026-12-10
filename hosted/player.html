@@ -1,0 +1,114 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Youtube Player - trang phat</title>
+<style>
+html,body{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hidden}
+#p{position:absolute;top:0;left:0;width:100%;height:100%}
+</style>
+</head>
+<body>
+<div id="p"></div>
+<script>
+/*
+ * Trang phat YouTube (IFrame API) - app TV nhung trang nay trong <iframe> va dieu khien bang postMessage.
+ * Nen dat trang nay tren mot dia chi https that (Vercel / GitHub Pages...) de YouTube nhan duoc "Referer"
+ * (neu khong, nhieu video bao loi 153 khi app Tizen mo bang file://).
+ * Lenh nhan:  {dst:'kplayer', cmd:'load'|'pause'|'play'|'seek'|'vol'|'stop'|'quality', ...}
+ * Su kien gui: {src:'kplayer', ev:'api'|'api-fail'|'state'|'ended'|'error'|'pos', ...}
+ */
+var yt = null, ready = false, pend = null, key = '', vol = 100, timer = null, wantQ = 'hd720';
+var isHttp = /^https?:$/.test(location.protocol);
+
+function post(o) {
+  o.src = 'kplayer';
+  try { parent.postMessage(o, '*'); } catch (e) {}
+}
+
+/* Tat phu de: YouTube co the tu bat theo cai dat tai khoan du da dat cc_load_policy:0 */
+var ccN = 0;
+function noCC() {
+  try { yt.unloadModule('captions'); } catch (e) {}
+  try { yt.unloadModule('cc'); } catch (e) {}
+  try { yt.setOption('captions', 'track', {}); } catch (e) {}
+}
+
+function onYouTubeIframeAPIReady() {
+  var vars = { autoplay: 1, controls: 0, rel: 0, modestbranding: 1, playsinline: 1,
+               iv_load_policy: 3, disablekb: 1, fs: 0, cc_load_policy: 0, cc_lang_pref: 'xx' };
+  if (isHttp) vars.origin = location.origin;
+  else vars.widget_referrer = 'https://www.youtube.com/';
+  yt = new YT.Player('p', {
+    width: '100%', height: '100%',
+    host: 'https://www.youtube.com',
+    playerVars: vars,
+    events: {
+      onReady: function () {
+        ready = true;
+        noCC();
+        post({ ev: 'api' });
+        if (pend) { var a = pend; pend = null; kLoad(a.id, a.key, a.start, a.q); }
+      },
+      onStateChange: function (e) {
+        if (e.data === 1 || e.data === 3) { noCC(); setTimeout(noCC, 1500); }
+        if (e.data === 0) post({ ev: 'ended', key: key });
+        else if (e.data === 1) post({ ev: 'state', key: key, st: 'playing' });
+        else if (e.data === 2) post({ ev: 'state', key: key, st: 'paused' });
+        else if (e.data === 3) post({ ev: 'state', key: key, st: 'buffering' });
+      },
+      onApiChange: function () { noCC(); },      // module phu de nap xong (bat dong bo) -> tat ngay
+      onError: function (e) { post({ ev: 'error', key: key, a: e.data }); }
+    }
+  });
+}
+
+function kLoad(id, k, s, q) {
+  key = k;
+  if (q) wantQ = q;
+  if (!ready) { pend = { id: id, key: k, start: s, q: q }; return; }
+  yt.loadVideoById({ videoId: id, startSeconds: s || 0, suggestedQuality: wantQ });
+  try { yt.setVolume(vol); } catch (e) {}
+  if (!timer) {
+    timer = setInterval(function () {
+      try {
+        if (++ccN % 4 === 0) noCC();   // 2 giay/lan: YouTube hay tu bat lai phu de
+        var d = yt.getDuration();
+        post({ ev: 'pos', key: key, a: Math.round(yt.getCurrentTime() * 1000), b: isNaN(d) ? 0 : Math.round(d * 1000),
+               q: yt.getPlaybackQuality(), st: yt.getPlayerState() });
+      } catch (e) {}
+    }, 500);
+  }
+}
+
+window.addEventListener('message', function (e) {
+  var m = e.data;
+  if (!m || m.dst !== 'kplayer') return;
+  try {
+    switch (m.cmd) {
+      case 'load': kLoad(m.id, m.key, m.start, m.q); break;
+      case 'pause': if (ready) yt.pauseVideo(); break;
+      case 'play': if (ready) yt.playVideo(); break;
+      case 'seek': if (ready) yt.seekTo(m.sec, true); break;
+      case 'vol': vol = m.v; if (ready) yt.setVolume(m.v); break;
+      case 'quality': wantQ = m.q; if (ready) yt.setPlaybackQuality(m.q); break;
+      case 'stop': key = ''; pend = null; if (ready) yt.stopVideo(); break;
+      case 'ping': post({ ev: ready ? 'api' : 'loading' }); break;
+    }
+  } catch (err) {}
+});
+
+/* Neu sau 15 giay van chua tai duoc YouTube API -> bao cho app biet */
+setTimeout(function () { if (!ready) post({ ev: 'api-fail' }); }, 15000);
+
+(function () {
+  var s = document.createElement('script');
+  s.src = 'https://www.youtube.com/iframe_api';
+  s.onerror = function () { post({ ev: 'api-fail' }); };
+  document.head.appendChild(s);
+})();
+</script>
+</body>
+</html>
