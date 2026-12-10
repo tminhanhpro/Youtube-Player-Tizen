@@ -125,7 +125,7 @@
   // ───────────── Chế độ ứng dụng (dùng chung khoá 'app_mode' với giao diện MUSIC, KARAOKE ở thư mục cha) ─────────────
   var AppMode = {
     set: function (m) { try { localStorage.setItem('app_mode', m === 'youtube' ? 'youtube' : 'music'); } catch (e) {} },
-    go: function (m) { try { K.History.flush(); } catch (e) {} AppMode.set(m); window.location.href = m === 'youtube' ? 'index.html' : '../index.html'; }
+    go: function (m) { try { K.History.flush(); } catch (e) {} AppMode.set(m); window.location.href = '../index.html'; }
   };
   AppMode.set('youtube');   // đang ở giao diện YouTube -> lần mở sau vào lại đây
 
@@ -606,6 +606,27 @@
     pi.addEventListener('change', function () { S.playerUrl = pi.value.trim(); saveS(); toast('Đã lưu. Phát lại video để áp dụng.'); });
     pi.addEventListener('keydown', function (e) { if (e.keyCode === 65376) { pi.blur(); } });
     pu.appendChild(pi); list.appendChild(pu);
+    if (K.Relays) row('Máy chủ relay mặc định (tự đổi khi hết lượt)', function () { return K.Relays.shortName(K.Relays.current()); }, function () { K.Relays.reset(); toast('Đã đặt lại thứ tự relay'); });
+    (function () {          // Cập nhật ứng dụng (app vỏ index.html + shell.js tải code từ GitHub)
+      var Y = window.YPShell;
+      if (!Y) {
+        row('Cập nhật ứng dụng', function () { return 'Đang dùng bản trong gói cài đặt'; }, function () {
+          try { localStorage.removeItem('yp_shell_chk'); localStorage.removeItem('yp_shell_off'); } catch (e) { }
+          toast('Đang mở lại để kiểm tra cập nhật…'); window.location.href = '../index.html';
+        });
+        return;
+      }
+      row('Kiểm tra cập nhật ngay', function () { return 'Bản ' + Y.short + (Y.pending ? ' → đã tải ' + Y.pending : ''); }, function () {
+        toast('Đang kiểm tra…');
+        Y.check(function (e, r) {
+          if (e) toast('Không kiểm tra được, hãy kiểm tra mạng');
+          else if (r.state === 'new') toast('Đã tải bản ' + r.short + '. Chọn “Khởi động lại” để dùng ngay');
+          else toast(r.state === 'bad' ? 'Bản mới nhất từng bị lỗi trên TV này, chờ bản sửa' : 'Đang dùng bản mới nhất');
+        });
+      });
+      row('Khởi động lại để dùng bản mới', function () { return Y.pending || ''; }, function () { if (Y.pending) Y.restart(); else toast('Chưa có bản mới'); });
+      row('Tự cập nhật từ GitHub', function () { return Y.enabled() ? 'BẬT' : 'TẮT'; }, function () { Y.setEnabled(!Y.enabled()); toast(Y.enabled() ? 'Đã bật. Áp dụng từ lần mở sau' : 'Đã tắt: lần mở sau dùng bản trong gói cài đặt'); });
+    })();
     row('SponsorBlock (bỏ qua quảng cáo trong video)', function () { return onoff(S.sponsorblock); }, function () { S.sponsorblock = !S.sponsorblock; });
     YT.SB_CATS.forEach(function (c) {
       row('   • ' + c[1], function () { return S.sbCats.indexOf(c[0]) >= 0 ? 'Tự bỏ qua' : 'Tắt'; }, function () {

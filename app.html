@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Youtube Player</title>
+<script>/* nho che do: dang chon YOUTUBE thi vao thang giao dien Stream Tube */try{if(window.localStorage.getItem("app_mode")==="youtube"){window.location.replace("yt/index.html");}}catch(e){}</script>
+<meta name="viewport" content="width=1920, initial-scale=1">
+<link rel="preconnect" href="https://www.youtube.com">
+<link rel="preconnect" href="https://i.ytimg.com">
+<link rel="dns-prefetch" href="https://relay1-xi.vercel.app">
+<link rel="dns-prefetch" href="https://2-relay-vercel.vercel.app">
+<link rel="dns-prefetch" href="https://3-relay-vercel.vercel.app">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body class="dark">
+<div id="stage">
+  <div id="dash">
+    <header id="topbar"></header>
+    <div id="body">
+      <div id="center">
+        <div id="status"></div>
+        <div id="circRow"></div>
+        <div id="mid">
+          <div id="gcol">
+            <div id="favTabs"></div>
+            <div id="gridScroll" class="scroll"><div id="qbar"></div><div id="sugSec"></div><div id="grid"></div></div>
+            <div id="favBar"></div>
+          </div>
+        </div>
+      </div>
+      <section id="queuePanel"></section>
+      <aside id="nowPanel"></aside>
+    </div>
+  </div>
+  <div id="videoBox"></div>
+  <div id="volBox"><div id="volText"></div><div id="volBar"><div id="volFill"></div></div></div>
+  <div id="toast"></div>
+  <div id="modalRoot"></div>
+</div>
+<canvas id="fx"></canvas>
+<div id="blackout"></div>
+
+<script src="$WEBAPIS/webapis/webapis.js"></script>
+<script src="js/util.js"></script>
+<script src="js/relays.js"></script>
+<script src="js/mode.js"></script>
+<script src="js/store.js"></script>
+<script src="js/yt.js"></script>
+<script src="js/history.js"></script>
+<script src="js/home.js"></script>
+<script src="js/suggest.js"></script>
+<script src="js/direct.js"></script>
+<script src="js/local.js"></script>
+<script src="js/player.js"></script>
+<script src="js/controller.js"></script>
+<script src="js/api.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/qr.js"></script>
+<script src="js/relay.js"></script>
+<script src="js/syncconfig.js"></script>
+<script src="js/sync.js"></script>
+<script src="js/profile.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

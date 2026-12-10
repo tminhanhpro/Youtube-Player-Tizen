@@ -1,0 +1,300 @@
+/* APP VO (shell) - tu cap nhat tu GitHub, khong can cai lai bang Tizen Studio.
+ *
+ * Cach hoat dong:
+ *  1. index.html (file nay) la trang khoi dong co dinh cua app tren TV.
+ *  2. Moi lan mo (toi da 15 phut/lan) hoi GitHub xem repo co ban moi khong. Co -> tai cac file thay doi (js, css, html), luu vao bo nho TV (IndexedDB).
+ *  3. Chay giao dien that (app.html = MUSIC/KARAOKE hoac yt/index.html = YOUTUBE) tu cac file da luu.
+ *  4. Mat mang / GitHub loi / chua tai duoc -> chay ban da luu; chua co ban luu -> chay thang ban co san trong goi cai dat.
+ *  5. Ban moi loi ngay luc khoi dong -> tu bo ban do, quay ve ban trong goi, khong thu lai cho den khi co ban moi hon.
+ * Chi cap nhat duoc code (js, css, html). Doi config.xml / icon / anh trong img/ thi van phai cai lai bang Tizen Studio. */
+(function () {
+  'use strict';
+
+  var CFG = {
+    owner: 'tminhanhpro', repo: 'Youtube-Player-Tizen', branch: 'main',
+    docs: { music: 'app.html', youtube: 'yt/index.html' },    // 2 giao dien that (ben trong goi cai dat cung co ban du phong y het)
+    checkEvery: 15 * 60 * 1000,      // mo app: toi da 15 phut moi hoi GitHub 1 lan
+    bgEvery: 60 * 60 * 1000,         // dang chay: moi gio hoi 1 lan (tai ngam, dung o lan mo sau)
+    apiTimeout: 6000, fileTimeout: 20000, totalTimeout: 45000, parallel: 6
+  };
+
+  var W = window, D = document;
+  function ls(k, v) {
+    try { if (v === undefined) return W.localStorage.getItem(k); if (v === null) W.localStorage.removeItem(k); else W.localStorage.setItem(k, String(v)); } catch (e) { }
+    return null;
+  }
+  function $(id) { return D.getElementById(id); }
+  function say(m, h) { var a = $('spm'), b = $('sph'); if (a) a.textContent = m || ''; if (b) b.textContent = h || ''; }
+  function pkgRoot() { return W.location.href.replace(/[?#].*$/, '').replace(/[^\/]*$/, ''); }
+  var ROOT = pkgRoot();      // thu muc cai dat cua app (ghi lai ngay luc khoi dong, truoc khi dat <base> cho giao dien that)
+  function go(u) { if (W.__shellNav) { W.__shellNav(u); return; } W.location.replace(/^[a-z][a-z0-9+.-]*:/i.test(u) ? u : ROOT + u); }
+  function short(c) { return String(c || '').slice(0, 7); }
+  function mode() { return ls('app_mode') === 'youtube' ? 'youtube' : 'music'; }
+
+  /* ───────────── IndexedDB (1 ban ghi "bundle") ───────────── */
+  var dbp = null;
+  function db() {
+    if (dbp) return dbp;
+    dbp = new Promise(function (res, rej) {
+      var idb = W.indexedDB;
+      if (!idb) { rej(new Error('no indexedDB')); return; }
+      var r;
+      try { r = idb.open('yp_shell', 1); } catch (e) { rej(e); return; }
+      r.onupgradeneeded = function () { try { r.result.createObjectStore('kv'); } catch (e) { } };
+      r.onsuccess = function () { res(r.result); };
+      r.onerror = function () { rej(r.error || new Error('idb error')); };
+      r.onblocked = function () { rej(new Error('idb blocked')); };
+    });
+    return dbp;
+  }
+  function tx(mode, fn) {
+    return db().then(function (d) {
+      return new Promise(function (res, rej) {
+        var t = d.transaction('kv', mode), out;
+        try { out = fn(t.objectStore('kv')); } catch (e) { rej(e); return; }
+        t.oncomplete = function () { res(out && out.result !== undefined ? out.result : undefined); };
+        t.onerror = t.onabort = function () { rej(t.error || new Error('idb tx')); };
+      });
+    });
+  }
+  function idbGet(k) { return tx('readonly', function (s) { return s.get(k); }).then(function (v) { return v || null; }); }
+  function idbPut(k, v) { return tx('readwrite', function (s) { s.put(v, k); return null; }); }
+  function idbDel(k) { return tx('readwrite', function (s) { s.delete(k); return null; }); }
+  function timed(p, ms, what) {
+    return new Promise(function (res, rej) {
+      var done = false, t = setTimeout(function () { if (!done) { done = true; rej(new Error('het gio cho ' + what)); } }, ms);
+      p.then(function (v) { if (!done) { done = true; clearTimeout(t); res(v); } }, function (e) { if (!done) { done = true; clearTimeout(t); rej(e); } });
+    });
+  }
+
+  /* ───────────── GitHub ───────────── */
+  function xhr(url, timeout) {
+    return new Promise(function (res, rej) {
+      var x = new XMLHttpRequest();
+      x.open('GET', url, true);
+      x.timeout = timeout || 15000;
+      x.onload = function () { if (x.status >= 200 && x.status < 300) res(x.responseText); else rej(new Error('HTTP ' + x.status)); };
+      x.onerror = function () { rej(new Error('loi mang')); };
+      x.ontimeout = function () { rej(new Error('het gio cho')); };
+      x.send();
+    });
+  }
+  function api(p) { return 'https://api.github.com/repos/' + CFG.owner + '/' + CFG.repo + p; }
+  function rawUrl(commit, path) { return 'https://raw.githubusercontent.com/' + CFG.owner + '/' + CFG.repo + '/' + commit + '/' + path.split('/').map(encodeURIComponent).join('/'); }
+  function utf8len(s) { try { return unescape(encodeURIComponent(s)).length; } catch (e) { return -1; } }
+
+  /** Ban moi nhat tren GitHub: ma commit + danh sach file (path -> {sha, size}). Tai file theo ma commit nen khong bao gio lech/cu. */
+  function fetchRemote() {
+    return xhr(api('/commits/' + CFG.branch), CFG.apiTimeout).then(function (t) {
+      var j = JSON.parse(t);
+      return { commit: j.sha, date: (j.commit && j.commit.committer && j.commit.committer.date) || '', tree: j.commit.tree.sha };
+    }).then(function (r) {
+      return xhr(api('/git/trees/' + r.tree + '?recursive=1'), CFG.apiTimeout + 6000).then(function (t) {
+        var j = JSON.parse(t), m = {};
+        (j.tree || []).forEach(function (e) { if (e.type === 'blob') m[e.path] = { sha: e.sha, size: e.size }; });
+        r.files = m;
+        return r;
+      });
+    });
+  }
+
+  function dirOf(p) { var i = p.lastIndexOf('/'); return i < 0 ? '' : p.slice(0, i + 1); }
+  function resolve(dir, src) {
+    var parts = (dir + src).split('/'), out = [];
+    for (var i = 0; i < parts.length; i++) {
+      if (parts[i] === '..') out.pop(); else if (parts[i] !== '.' && parts[i] !== '') out.push(parts[i]);
+    }
+    return out.join('/');
+  }
+  function isLocal(src) { return src && !/^(https?:|\/\/|data:|blob:|\$WEBAPIS)/i.test(src); }
+
+  /** Cac file ma 1 trang that can: js + css + chinh trang do. */
+  function deps(docPath, text) {
+    var pd = new DOMParser().parseFromString(text, 'text/html'), dir = dirOf(docPath), out = [];
+    Array.prototype.forEach.call(pd.querySelectorAll('script[src]'), function (s) { var v = s.getAttribute('src'); if (isLocal(v)) out.push(resolve(dir, v)); });
+    Array.prototype.forEach.call(pd.querySelectorAll('link[rel="stylesheet"]'), function (l) { var v = l.getAttribute('href'); if (isLocal(v)) out.push(resolve(dir, v)); });
+    return out;
+  }
+
+  /** Tai ban moi (chi file khac ban dang luu). Du moi file dung kich thuoc moi luu; thieu / loi 1 file thi bo ca lan cap nhat. */
+  function download(remote, old, prog) {
+    var files = {}, want = [], docPaths = [CFG.docs.music, CFG.docs.youtube], total = 0, done = 0;
+    function fetchOne(path) {
+      var meta = remote.files[path];
+      if (!meta) return Promise.reject(new Error('thieu file ' + path + ' tren GitHub'));
+      var cached = old && old.files && old.files[path];
+      if (cached && cached.sha === meta.sha && typeof cached.text === 'string') { files[path] = cached; return Promise.resolve(cached); }
+      return xhr(rawUrl(remote.commit, path), CFG.fileTimeout).then(function (t) {
+        if (meta.size >= 0 && utf8len(t) !== meta.size) throw new Error('file ' + path + ' tai ve bi thieu');
+        files[path] = { sha: meta.sha, text: t };
+        return files[path];
+      });
+    }
+    return Promise.all(docPaths.map(fetchOne)).then(function () {
+      var seen = {};
+      docPaths.forEach(function (p) { seen[p] = 1; deps(p, files[p].text).forEach(function (d) { if (!seen[d]) { seen[d] = 1; want.push(d); } }); });
+      total = want.length; done = 0;
+      var q = want.slice(), fail = null;
+      function worker() {
+        if (fail || !q.length) return Promise.resolve();
+        var p = q.shift();
+        return fetchOne(p).then(function () { done++; if (prog) prog(done, total); return worker(); }, function (e) { fail = fail || e; });
+      }
+      var ws = []; for (var i = 0; i < CFG.parallel; i++) ws.push(worker());
+      return Promise.all(ws).then(function () { if (fail) throw fail; });
+    }).then(function () { return { commit: remote.commit, date: remote.date, files: files, at: Date.now() }; });
+  }
+
+  /** Hoi GitHub; co ban moi thi tai + luu. Tra ve ban dang dung moi nhat ({bundle, changed}). */
+  function update(b, opt) {
+    opt = opt || {};
+    return fetchRemote().then(function (r) {
+      ls('yp_shell_chk', Date.now());
+      if (b && b.commit === r.commit) return { bundle: b, changed: false, state: 'same' };
+      if (r.commit === ls('yp_shell_bad')) return { bundle: b, changed: false, state: 'bad' };
+      return download(r, b, opt.prog).then(function (nb) {
+        return idbPut('bundle', nb).then(function () { return { bundle: nb, changed: true, state: 'new' }; });
+      });
+    });
+  }
+
+  /* ───────────── Khoi dong giao dien that ───────────── */
+  function goPkg(entry) { go(entry + (entry.indexOf('?') < 0 ? '?pkg=1' : '')); }
+
+  function cssFix(text, cssPath) {
+    var base = pkgRoot() + cssPath;
+    return text.replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g, function (m, q, u) {
+      if (/^(data:|https?:|\/\/|#|blob:)/i.test(u)) return m;
+      try { return 'url("' + new URL(u, base).href + '")'; } catch (e) { return m; }
+    });
+  }
+
+  function boot(b, entry, how) {
+    var doc = b && b.files[entry];
+    if (!doc) { goPkg(entry); return; }
+    var dir = dirOf(entry), pd = new DOMParser().parseFromString(doc.text, 'text/html');
+    var cur = '', fatal = null;
+    function onErr(e) { if (cur && !fatal) fatal = { path: cur, msg: (e && e.message) || 'loi' }; }
+    W.addEventListener('error', onErr, true);
+
+    // 1) dia chi goc = thu muc cua trang that (de duong dan tuong doi trong code hoat dong y het truoc day)
+    var bs = D.createElement('base'); bs.href = pkgRoot() + dir; D.head.insertBefore(bs, D.head.firstChild);
+    // 2) tieu de, style, the link
+    D.title = pd.title || D.title;
+    Array.prototype.forEach.call(pd.head.querySelectorAll('link'), function (l) {
+      var rel = (l.getAttribute('rel') || '').toLowerCase(), href = l.getAttribute('href') || '';
+      if (rel === 'stylesheet' && isLocal(href)) {
+        var p = resolve(dir, href), f = b.files[p];
+        if (f) { var st = D.createElement('style'); st.setAttribute('data-src', p); st.appendChild(D.createTextNode(cssFix(f.text, p))); D.head.appendChild(st); }
+        else { var ln = D.createElement('link'); ln.rel = 'stylesheet'; ln.href = href; D.head.appendChild(ln); }
+      } else { D.head.appendChild(D.importNode(l, false)); }
+    });
+    // 3) than trang (bo the script, chay rieng theo thu tu)
+    var scripts = Array.prototype.slice.call(pd.querySelectorAll('script'));
+    Array.prototype.forEach.call(pd.body.querySelectorAll('script'), function (s) { s.parentNode.removeChild(s); });
+    D.body.className = pd.body.className || '';
+    D.body.innerHTML = pd.body.innerHTML;
+
+    function inject(text, name) { cur = name; var s = D.createElement('script'); s.text = text + '\n//# sourceURL=' + name; D.head.appendChild(s); cur = ''; }
+    function loadSrc(src) {
+      return new Promise(function (res) {
+        var s = D.createElement('script'); s.src = src; s.onload = s.onerror = function () { res(); }; D.head.appendChild(s);
+      });
+    }
+    var i = 0;
+    function step() {
+      if (fatal) return fail();
+      if (i >= scripts.length) return finish();
+      var s = scripts[i++], src = s.getAttribute('src');
+      if (src) {
+        if (/^\$WEBAPIS/i.test(src)) return step();                       // webapis.js da nap o index.html
+        if (isLocal(src)) {
+          var p = resolve(dir, src), f = b.files[p];
+          if (f) { inject(f.text, p); return step(); }
+        }
+        return loadSrc(src).then(step);                                    // file khong co trong ban tai ve -> dung ban trong goi
+      }
+      inject(s.text, entry + '#inline' + i);
+      return step();
+    }
+    function fail() {
+      W.removeEventListener('error', onErr, true);
+      ls('yp_shell_bad', b.commit);
+      idbDel('bundle').then(null, function () { }).then(function () { go('index.html?safe=1'); });
+    }
+    function finish() {
+      W.removeEventListener('error', onErr, true);
+      ls('yp_shell_ok', b.commit);
+      expose(b, how);
+    }
+    step();
+  }
+
+  /* ───────────── Thong tin / dieu khien cho man hinh Cai dat ───────────── */
+  var running = null, bgTimer = null;
+  function toast(msg) {
+    try {
+      var t = D.createElement('div');
+      t.style.cssText = 'position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:rgba(0,0,0,.88);color:#fff;font:28px Arial,sans-serif;padding:16px 30px;border-radius:12px;z-index:2147483647;border:1px solid #444';
+      t.textContent = msg; D.body.appendChild(t); setTimeout(function () { try { t.parentNode.removeChild(t); } catch (e) { } }, 7000);
+    } catch (e) { }
+  }
+  function expose(b, how) {
+    running = b;
+    var Y = W.YPShell = {
+      ready: true, how: how || 'bundle',
+      commit: b.commit, short: short(b.commit), date: b.date || '', pending: '',
+      enabled: function () { return ls('yp_shell_off') !== '1'; },
+      setEnabled: function (on) { ls('yp_shell_off', on ? null : '1'); },
+      /** Hoi GitHub ngay va tai ban moi neu co. cb(err, {state:'same'|'new'|'bad', short}). Ban moi dung o lan mo app sau (hoac Y.restart()). */
+      check: function (cb) {
+        update(running, {}).then(function (r) {
+          if (r.changed) Y.pending = short(r.bundle.commit);
+          cb(null, { state: r.state, short: short(r.bundle && r.bundle.commit), current: Y.short });
+        }, function (e) { cb(e); });
+      },
+      restart: function () { go('index.html'); },
+      /** Xoa ban da tai, lan sau dung ban trong goi cai dat. */
+      reset: function (cb) { idbDel('bundle').then(function () { ls('yp_shell_chk', null); cb && cb(null); }, function (e) { cb && cb(e); }); },
+      onPending: null
+    };
+    clearInterval(bgTimer);
+    function bg() {
+      if (!Y.enabled()) return;
+      update(running, {}).then(function (r) {
+        if (r.changed) { Y.pending = short(r.bundle.commit); toast('Đã tải bản cập nhật mới. Mở lại ứng dụng để dùng.'); if (Y.onPending) { try { Y.onPending(Y.pending); } catch (e) { } } }
+      }, function () { });
+    }
+    setTimeout(bg, 60000);
+    bgTimer = setInterval(bg, CFG.bgEvery);
+  }
+
+  /* ───────────── Chay ───────────── */
+  function main() {
+    var entry = CFG.docs[mode()];
+    if (/[?&]safe=1/.test(W.location.search) || ls('yp_shell_off') === '1') { goPkg(entry); return; }
+    if (!W.indexedDB) { goPkg(entry); return; }                               // may khong co bo nho luu: dung ban trong goi, khong tai gi
+    var skipped = false, finished = false;
+    function onKey(e) { var k = e.keyCode; if (k === 13 || k === 27 || k === 10009 || k === 8) { skipped = true; say('Bỏ qua cập nhật…'); } }
+    D.addEventListener('keydown', onKey, false);
+    function run(b) { if (finished) return; finished = true; D.removeEventListener('keydown', onKey, false); boot(b, entry, b && b.commit ? 'bundle' : 'pkg'); }
+
+    timed(db().then(function () { return idbGet('bundle'); }), 5000, 'bo nho').then(function (b) { return b; }, function () { return null; }).then(function (b) {
+      var due = !b || Date.now() - (+ls('yp_shell_chk') || 0) > CFG.checkEvery;
+      if (!b && Date.now() - (+ls('yp_shell_failat') || 0) < CFG.checkEvery) due = false;     // lan truoc chua tai duoc (mat mang / bo qua): 15 phut sau moi thu lai, khoi bat cho
+      if (!due) { run(b); return; }
+      say(b ? 'Đang kiểm tra cập nhật…' : 'Đang tải ứng dụng lần đầu…', b ? '' : 'Chỉ lần đầu, khoảng vài chục giây. Bấm OK / Quay lại để bỏ qua.');
+      var overall = setTimeout(function () { skipped = true; }, CFG.totalTimeout);
+      var prog = function (n, t) { say('Đang tải bản mới… ' + n + '/' + t, 'Bấm OK / Quay lại để bỏ qua.'); if (skipped) throw new Error('bo qua'); };
+      var p = update(b, { prog: prog });
+      // bam bo qua / het gio -> chay ngay ban dang co (viec tai ban bo do)
+      var gate = new Promise(function (res) { var iv = setInterval(function () { if (skipped) { clearInterval(iv); res('skip'); } }, 200); p.then(function () { clearInterval(iv); }, function () { clearInterval(iv); }); });
+      Promise.race([p.then(function (r) { return r; }, function () { return null; }), gate]).then(function (r) {
+        clearTimeout(overall);
+        if (r && r !== 'skip' && r.bundle) run(r.bundle);
+        else { if (!b) ls('yp_shell_failat', Date.now()); run(b); }                                                       // loi mang / bo qua: ban da luu (hoac ban trong goi neu chua co)
+      });
+    }).then(null, function () { goPkg(entry); });
+  }
+  if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', main); else main();
+})();

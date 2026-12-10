@@ -59,7 +59,10 @@
     var m = /\/youtubei\/v1\/(search|browse|next)\?/.exec(url);
     if (!m || cfg.relay) return direct();
     function viaRelay() {
-      return reqRaw('POST', RELAY_BASE + '/api/yt?e=' + m[1], str, { 'Content-Type': 'application/json', Authorization: 'Bearer ' + RELAY_TOKEN }).then(parse);
+      var hd = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + RELAY_TOKEN };
+      var R = g.K && g.K.Relays;     // 3 relay mac dinh: may nao het luot / loi thi tu doi may ke tiep (../js/relays.js)
+      if (!R) return reqRaw('POST', RELAY_BASE + '/api/yt?e=' + m[1], str, hd).then(parse);
+      return R.attempt(function (base) { return reqRaw('POST', base + '/api/yt?e=' + m[1], str, hd); }).then(parse);
     }
     if (relayFirst) return viaRelay().catch(function (e1) { return direct().catch(function (e2) { throw new Error(e1.message + ' | ' + e2.message); }); });
     return direct().catch(function () { return viaRelay(); });

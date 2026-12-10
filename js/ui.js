@@ -3048,6 +3048,30 @@
           S.playerUrl = v; P.iframe && P._ensure(); toast(v ? 'Đã lưu. Phát lại bài để áp dụng.' : 'Dùng trang phát tích hợp sẵn'); showSettings(0);
         });
       });
+      if (K.Relays) row('Máy chủ relay mặc định (tự đổi khi hết lượt)', K.Relays.shortName(K.Relays.current()), function () {
+        K.Relays.reset(); toast('Đã đặt lại thứ tự relay. ' + K.Relays.describe()); redo();
+      });
+      (function () {          // Cập nhật ứng dụng (app vỏ index.html + shell.js tải code từ GitHub)
+        var Y = window.YPShell;
+        if (!Y) {
+          row('Cập nhật ứng dụng', 'Đang dùng bản trong gói cài đặt', function () {
+            try { localStorage.removeItem('yp_shell_chk'); localStorage.removeItem('yp_shell_off'); } catch (e) { }
+            toast('Đang mở lại để kiểm tra cập nhật…'); window.location.href = 'index.html';
+          });
+          return;
+        }
+        row('Kiểm tra cập nhật ngay', 'Bản ' + Y.short + (Y.pending ? ' → đã tải ' + Y.pending : ''), function () {
+          toast('Đang kiểm tra…');
+          Y.check(function (e, r) {
+            if (e) toast('Không kiểm tra được, hãy kiểm tra mạng');
+            else if (r.state === 'new') toast('Đã tải bản ' + r.short + '. Chọn “Khởi động lại” để dùng ngay');
+            else toast(r.state === 'bad' ? 'Bản mới nhất từng bị lỗi trên TV này, chờ bản sửa' : 'Đang dùng bản mới nhất');
+            redo();
+          });
+        });
+        if (Y.pending) row('Khởi động lại để dùng bản mới', Y.pending, function () { Y.restart(); });
+        row('Tự cập nhật từ GitHub', Y.enabled() ? 'BẬT' : 'TẮT', function () { Y.setEnabled(!Y.enabled()); toast(Y.enabled() ? 'Đã bật. Áp dụng từ lần mở sau' : 'Đã tắt: lần mở sau dùng bản trong gói cài đặt'); redo(); });
+      })();
       row('Trình phát video', { auto: 'Tự động (trực tiếp)', video: 'Trực tiếp (video)', avplay: 'Trực tiếp (AVPlay)', iframe: 'YouTube nhúng' }[S.backend], function () {
         var o = ['auto', 'video', 'avplay', 'iframe']; S.backend = o[(o.indexOf(S.backend) + 1) % o.length]; toast('Áp dụng từ bài tiếp theo'); redo();
       });

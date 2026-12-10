@@ -28,6 +28,7 @@
   P.pageUrl = function () {
     var u = K.settings.playerUrl;
     if (!u && K.settings.relayUrl) u = K.settings.relayUrl.replace(/\/+$/, '') + '/player.html';   // relay Vercel chua san trang phat https
+    if (K.Relays) return K.Relays.pageUrl(u, P.url);          // relay mac dinh: 3 may chu, het luot tu doi may (js/relays.js); dia chi nguoi dung tu nhap thi giu nguyen
     if (u && /^https?:\/\//i.test(u) && !/\.html?(\?|#|$)/i.test(u)) u = u.replace(/\/+$/, '') + '/player.html';   // quen /player.html -> tu bo sung
     // ban v2 (ep chat luong 1080p) nam canh player.html tren relay; neu chua co file thi tu quay ve player.html
     if (u && !P.v2Failed && /\/player\.html$/i.test(u) && u.indexOf('https://relay1-xi.vercel.app/') === 0) u = u.replace(/player\.html$/i, 'player2.html');
@@ -55,7 +56,8 @@
       switch (m.ev) {
         case 'api':
           P.apiState = 'ready'; P.ready = true; P.fit();
-          clearTimeout(P.failTimer);
+          clearTimeout(P.failTimer); P.pageTries = 0;
+          if (K.Relays) K.Relays.pageOk(P.url);
           var q = P.queue; P.queue = [];
           q.forEach(function (c) { P._send(c); });
           if (K.ui && K.ui.onPlayerState) K.ui.onPlayerState('ready');
@@ -103,11 +105,9 @@
     clearTimeout(P.failTimer);
     P.failTimer = setTimeout(function () {
       if (P.ready) return;
-      if (/player2\.html/i.test(P.url) && !P.v2Failed) {      // chua co player2.html tren Vercel -> dung ban cu
-        P.v2Failed = true; P.url = P.pageUrl(); P.apiState = 'loading'; try { P.iframe.src = P.url; } catch (e) { }
-        P.failTimer = setTimeout(function () { if (!P.ready) failNow(); }, 15000);
-        return;
-      }
+      // chua co player2.html -> player.html cung may chu; may chu het luot / loi -> doi sang may chu ke tiep (toi da 4 lan)
+      var nx = (K.Relays && (P.pageTries || 0) < 4) ? K.Relays.pageFailed(P.url) : '';
+      if (nx) { P.pageTries = (P.pageTries || 0) + 1; P.url = nx; P.apiState = 'loading'; try { P.iframe.src = nx; } catch (e) { } armFail(); return; }
       failNow();
     }, 9000);
   }

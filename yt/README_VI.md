@@ -34,3 +34,9 @@ Danh sách video (trang chủ, tìm kiếm, video liên quan) đi qua relay dự
 - Lần đầu mở bản này, dữ liệu cũ của chế độ YouTube (yêu thích, đăng ký, lịch sử, xem sau, tìm kiếm) được gộp vào tài khoản đang dùng, không mất gì.
 - Lịch sử xem tính như chế độ MUSIC (xem đủ khoảng 20 giây mới tính là đã nghe). “Xem sau” và vị trí xem dở lưu riêng theo từng tài khoản trên TV này (chưa đồng bộ lên đám mây).
 - Cần chạy file `supabase_sync.sql` ở thư mục ngoài cùng (1 file dùng chung cho cả 2 chế độ và app Android).
+
+
+## v1.0.6 – App vỏ tự cập nhật + 3 relay
+- Chế độ YOUTUBE chạy qua app vỏ ở thư mục cha (`../index.html`): code (js, css, html) tự cập nhật từ GitHub, mất mạng thì dùng bản trong gói.
+- Relay mặc định có 3 máy chủ (`../js/relays.js`): trang phát và `/api/yt` tự đổi sang máy kế tiếp khi một máy hết lượt hoặc lỗi.
+- Cài đặt có thêm: Máy chủ relay đang dùng, Kiểm tra cập nhật ngay, Khởi động lại để dùng bản mới, Tự cập nhật từ GitHub.

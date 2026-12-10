@@ -6,6 +6,6 @@
   K.mode = {
     get: function () { try { return window.localStorage.getItem('app_mode') === 'youtube' ? 'youtube' : 'music'; } catch (e) { return 'music'; } },
     set: function (m) { try { window.localStorage.setItem('app_mode', m === 'youtube' ? 'youtube' : 'music'); } catch (e) { } },
-    go: function (m) { window.location.href = m === 'youtube' ? 'yt/index.html' : 'index.html'; }
+    go: function (m) { window.location.href = 'index.html'; }   // index.html = app vo: doc app_mode roi vao dung giao dien (co tu cap nhat)
   };
 })();

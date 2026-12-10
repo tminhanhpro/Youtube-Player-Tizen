@@ -128,6 +128,8 @@
 
   P.pageUrl = function () {
     var u = String(P.settings().playerUrl || '').trim() || DEFAULT_PLAYER_URL;
+    var R = window.K && window.K.Relays;
+    if (R) return R.pageUrl(u, P.url);                 // relay mac dinh: 3 may chu, het luot tu doi may (../js/relays.js); dia chi nguoi dung tu nhap thi giu nguyen
     if (/^https?:\/\//i.test(u) && !/\.html?(\?|#|$)/i.test(u)) u = u.replace(/\/+$/, '') + '/player.html';
     if (!P.v2Failed && /\/player\.html$/i.test(u) && u.indexOf('https://relay1-xi.vercel.app/') === 0) u = u.replace(/player\.html$/i, 'player2.html');
     return u;
@@ -153,7 +155,8 @@
       switch (m.ev) {
         case 'api':
           P.apiState = 'ready'; P.ready = true;
-          clearTimeout(P.failTimer);
+          clearTimeout(P.failTimer); P.pageTries = 0;
+          if (window.K && window.K.Relays) window.K.Relays.pageOk(P.url);
           var q = P.queue; P.queue = [];
           q.forEach(function (c) { P._send(c); });
           break;
@@ -182,7 +185,7 @@
   P._ensure = function () {
     if (P.iframe) {
       var want = P.pageUrl();
-      if (want !== P.url) { P.iframe.src = want; P.url = want; P.ready = false; P.apiState = 'loading'; }
+      if (want !== P.url) { P.iframe.src = want; P.url = want; P.ready = false; P.apiState = 'loading'; armPageFail(); }
       return;
     }
     var f = document.createElement('iframe');
@@ -195,16 +198,19 @@
     P.box.insertBefore(f, P.box.firstChild);
     P.iframe = f;
     P.apiState = 'loading';
+    armPageFail();
+  };
+
+  /** Trang phat không lên sau 9 giây: chưa có player2.html -> player.html cùng máy chủ; máy chủ hết lượt / lỗi -> máy chủ kế tiếp (tối đa 4 lần). */
+  function armPageFail() {
     clearTimeout(P.failTimer);
     P.failTimer = setTimeout(function () {
-      if (!P.ready && /player2\.html/i.test(P.url) && !P.v2Failed) {      // chưa có player2.html trên Vercel -> dùng bản cũ
-        P.v2Failed = true; P.url = P.pageUrl(); P.apiState = 'loading'; try { P.iframe.src = P.url; } catch (e) { }
-        P.failTimer = setTimeout(function () { if (!P.ready) { P.apiState = 'fail'; if (P.mode === 'iframe') emit('error', 'api-fail'); } }, 15000);
-        return;
-      }
-      if (!P.ready) { P.apiState = 'fail'; if (P.mode === 'iframe') emit('error', 'api-fail'); }
+      if (P.ready) return;
+      var R = window.K && window.K.Relays, nx = (R && (P.pageTries || 0) < 4) ? R.pageFailed(P.url) : '';
+      if (nx) { P.pageTries = (P.pageTries || 0) + 1; P.url = nx; P.apiState = 'loading'; try { P.iframe.src = nx; } catch (e) { } armPageFail(); return; }
+      P.apiState = 'fail'; if (P.mode === 'iframe') emit('error', 'api-fail');
     }, 9000);
-  };
+  }
 
   P._send = function (obj) {
     obj.dst = 'kplayer';
