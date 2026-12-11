@@ -548,7 +548,7 @@ body.noq #queuePanel { display: none; }
 /* ---------------------------------------------------------------- Vien FULL + nen tim cho ket qua tim kiem / khung dang phat (giong anh mau) */
 body.dark { --rim: #5A5F94; --rcard: #1F2745; --rnow: #172033; }
 /* nen phia sau ket qua tim kiem: tim dam -> tim sang (padding cua #gcol nho de #gridScroll co ke tu do rong con lai) */
-body.dark #gcol { background: linear-gradient(180deg, #2C104A 0%, #45125F 55%, #591373 100%); border-radius: 24px; padding: 8px 10px 6px 10px; }
+body.dark #gcol { background: transparent; border-radius: 24px; padding: 8px 10px 6px 10px; }
 /* the ket qua: vien day du 4 canh (tong dem + vien giu 10px nhu cu nen kich thuoc anh khong doi) */
 body.dark .card, body.dark .card.horiz, body.dark .card.horiz.comp { background: var(--rcard); border-color: var(--rim); border-radius: 18px; }
 body.dark .card:not(:focus) { border-width: 3px; padding: 7px 7px 9px 7px; }
@@ -558,7 +558,7 @@ body.dark .card:not(.horiz) .th { border-radius: 10px; }
 body.dark .more { background: var(--rcard); border-color: var(--rim); }
 /* khung dang phat: vien day du quanh ca khung + quanh video */
 body.dark #nowPanel { background: var(--rnow); border: 3px solid var(--rim); padding: 15px 19px 17px 19px; }
-#videoBox:not(.full) { border: 3px solid var(--rim, #5A5F94); border-radius: 16px; }
+#videoBox:not(.full) { border: 0; border-radius: 16px; }
 #videoBox.full { border: 0; border-radius: 0; }
 
 /* ---- Chip the loai karaoke (hien khi KARAOKE bat va tro vao o tim kiem) ---- */

@@ -237,7 +237,7 @@ html,body{background:#121026}
 #up-card .uc{font-size:22px;color:#B8B8CC;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* ---- Vien FULL + nen tim cho ket qua tim kiem (giong anh mau; khop che do MUSIC / KARAOKE) ---- */
-#main{background:linear-gradient(180deg,#2C104A 0%,#45125F 55%,#591373 100%);border-radius:28px 28px 0 0}
+#main{background:transparent;border-radius:28px 28px 0 0}
 .card{background:#1F2745;border:3px solid #5A5F94;border-radius:18px;padding:5px}
 .card .th{border-radius:11px}
 .card.chan .th{border-radius:0}
