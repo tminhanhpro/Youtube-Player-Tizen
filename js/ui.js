@@ -104,6 +104,7 @@
       }
     };
     entry.api = api;
+    if (opt.drop) ov._edge = function (dir) { if (dir === 'up') api.close(); };       // bang xo xuong (Danh Muc, Che do): bam LEN o dong tren cung = thoat ra, tro ve nut mo bang
     setTimeout(function () {
       var f = opt.focus ? (typeof opt.focus === 'string' ? sh.querySelector(opt.focus) : opt.focus) : null;
       if (f) N.focus(f); else { var it = N.items(); if (it.length) N.focus(it[0]); }
@@ -1421,6 +1422,55 @@
     { n: 'Thiếu nhi', q: 'thiếu nhi hoạt hình' }
   ];
   var sugTopics = null, sugTyped = false, sugQuiet = false;                 // sugTyped: da go chu -> an thanh chu de de nhuong cho goi y
+  /* ---- Khi KARAOKE dang BAT: tro vao o tim kiem -> hien hang chip the loai karaoke thay cho thanh chu de thuong.
+        Chon chip = tim "<chu dang go> + the loai" (vd "cong tuan" + Tone Nam); Tat ca = bo the loai, chi con chu dang go; Da hat = mo danh sach bai da phat.
+        Muon them / bo the loai: sua danh sach nay (q = cum chen them vao cau tim). ---- */
+  var KARA_CHIPS = [
+    { n: 'Tất cả', all: true }, { n: 'Đã hát', played: true },
+    { n: 'Tone Nam', q: 'tone nam' }, { n: 'Tone Nữ', q: 'tone nữ' }, { n: 'Song ca', q: 'song ca' }, { n: 'Bolero', q: 'bolero' },
+    { n: 'Remix', q: 'remix' }, { n: 'Nhạc trẻ', q: 'nhạc trẻ' }, { n: 'Tiền chiến', q: 'tiền chiến' }, { n: 'Dân ca', q: 'dân ca' },
+    { n: 'Thánh ca', q: 'thánh ca' }, { n: 'Mùa xuân', q: 'mùa xuân' },
+    { n: 'Nhạc vàng', q: 'nhạc vàng' }, { n: 'Trữ tình', q: 'trữ tình' }, { n: 'Quê hương', q: 'quê hương' }, { n: 'Nhạc Trịnh', q: 'nhạc trịnh' },
+    { n: 'Nhạc đỏ', q: 'nhạc đỏ' }, { n: 'Cải lương', q: 'cải lương' }, { n: 'Nhạc Hoa', q: 'nhạc hoa' }, { n: 'Thiếu nhi', q: 'thiếu nhi' },
+    { n: 'Giáng sinh', q: 'giáng sinh' }, { n: 'Beat chuẩn', q: 'beat chuẩn' }
+  ];
+  var topicsSig = '';
+  /** Tach cau dang co trong o tim kiem thanh {chu goc, the loai karaoke o cuoi cau (neu co)}. */
+  function karaSplit() {
+    var w = $('searchEt').value.trim().split(/\s+/).filter(Boolean);
+    for (var i = 0; i < KARA_CHIPS.length; i++) {
+      var t = KARA_CHIPS[i]; if (!t.q) continue;
+      var k = t.q.split(' ').length;
+      if (w.length >= k && K.norm(w.slice(-k).join(' ')) === K.norm(t.q)) return { base: w.slice(0, w.length - k).join(' '), chip: i };
+    }
+    return { base: w.join(' '), chip: -1 };
+  }
+  function pickKaraChip(t) {
+    hideSug(); try { $('searchEt').blur(); } catch (e) { }
+    if (t.played) { showPlayed(); return; }
+    var base = karaSplit().base, q = t.all ? (base || 'karaoke') : (base ? base + ' ' + t.q : t.q);
+    $('searchEt').value = t.all ? base : q;
+    syncCatToQuery(q); tvSearch(q);
+  }
+  /** Ve lai hang chip chu de (thuong / karaoke). Chi ve lai khi doi che do hoac doi chip dang chon; dang tro vao 1 chip thi khong ve de khoi mat con tro. */
+  function buildTopics() {
+    if (!sugTopics) return;
+    var kara = C.karaoke(), act = kara ? karaSplit().chip : -1;
+    if (kara && act < 0) act = 0;                                  // chua chon the loai nao = Tat ca
+    var sig = (kara ? 'k' : 'n') + act;
+    if (sig === topicsSig && sugTopics.firstChild) return;
+    var a = document.activeElement; if (a && sugTopics.contains(a)) return;
+    topicsSig = sig; sugTopics.innerHTML = '';
+    if (kara) {
+      KARA_CHIPS.forEach(function (t, i) {
+        var c = navify(mk('div', 'tpchip kara' + (i === act ? ' on' : ''), esc(t.n))); on(c, 'click', function () { pickKaraChip(t); }); sugTopics.appendChild(c);
+      });
+    } else {
+      TOPICS.forEach(function (t) {
+        var c = navify(mk('div', 'tpchip' + (t.sug ? ' sug' : ''), esc(t.n))); on(c, 'click', function () { pickTopic(t); }); sugTopics.appendChild(c);
+      });
+    }
+  }
   function topicsShown() { return !!sugTopics && sugTopics.style.display === 'flex'; }
   function pickTopic(t) {
     hideSug(); try { $('searchEt').blur(); } catch (e) { }
@@ -1447,15 +1497,14 @@
     on(sugBox, 'focusout', sugCheckHide);
     sugKb = mk('div'); sugKb.id = 'sugKb';
     sugTopics = mk('div'); sugTopics.id = 'sugTopics';
-    TOPICS.forEach(function (t) {
-      var c = navify(mk('div', 'tpchip' + (t.sug ? ' sug' : ''), esc(t.n))); on(c, 'click', function () { pickTopic(t); }); sugTopics.appendChild(c);
-    });
     sugRows = mk('div'); sugRows.id = 'sugRows';
     sugBox.appendChild(sugKb); sugBox.appendChild(sugTopics); sugBox.appendChild(sugRows);
     $('stage').appendChild(sugBox);
+    buildTopics();
   }
   function renderSug(q, rows) {
     ensureSug();
+    if (!kbOn && !sugTyped) buildTopics();
     var showTp = !kbOn && !sugTyped;
     if (!rows.length && !kbOn && !showTp) { sugBox.style.display = 'none'; return; }
     var sf = $('searchField'), r = sf.getBoundingClientRect(), s = stageScale();
@@ -3314,6 +3363,30 @@
   /* ---- Dong chu chay o dau man hinh: ten bai tiep theo khi gan het bai ---- */
   var nbText = null;
   var NB_SHOW_SEC = 20;
+  /* ---- O "Bai tiep theo" noi o goc PHAI DUOI khung video dang phat (giong YouTube): thumbnail nho + ten bai + ten kenh + dem nguoc.
+        Nam trong #videoBox nen di theo video ca khi video nho lan toan man hinh. ---- */
+  var ncKey = '';
+  function updateNextCard(n, rem) {
+    var vb = $('videoBox'); if (!vb) return;
+    var el = $('nextCard');
+    if (!n) { if (el && el.style.display !== 'none') { el.style.display = 'none'; ncKey = ''; } return; }
+    if (!el) {
+      el = mk('div'); el.id = 'nextCard'; el.style.display = 'none';
+      el.innerHTML = '<div class=\"nct\"><img alt=\"\"></div><div class=\"ncx\"><div class=\"ncl\"></div><div class=\"nctt\"></div><div class=\"ncch\"></div></div>';
+      vb.appendChild(el);
+    }
+    var key = (n.videoId || '') + '|' + n.title;
+    if (key !== ncKey) {
+      ncKey = key;
+      var img = el.querySelector('img');
+      if (n.videoId && K.ID_RE.test(n.videoId)) { img.style.display = ''; img.onerror = function () { this.style.display = 'none'; }; img.src = K.thumb(n.videoId); }
+      else { img.onerror = null; img.removeAttribute('src'); img.style.display = 'none'; }
+      el.querySelector('.nctt').textContent = n.title || '';
+      el.querySelector('.ncch').textContent = n.channel || '';
+    }
+    el.querySelector('.ncl').textContent = 'BÀI TIẾP THEO · ' + Math.max(1, Math.ceil(rem)) + 's';
+    if (el.style.display !== 'flex') el.style.display = 'flex';
+  }
   function updateNextBanner(pg) {
     var el = $('nextBanner');
     if (!el) {
@@ -3325,6 +3398,7 @@
     var playing = lastUi.state === 'PLAYING' || lastUi.state === 'PAUSED';
     if (playing && dur >= 40000 && rem <= 35) { try { C.prefetchNext(); } catch (e) { } }
     var n = (playing && dur >= 40000 && rem <= NB_SHOW_SEC && rem > 0) ? C.peekNext() : null;
+    updateNextCard(n, rem);                                              // o thumbnail nho + ten bai o goc phai duoi (noi tren video dang phat)
     if (!n) { if (el.style.display !== 'none') { el.style.display = 'none'; nbText = null; } return; }
     var text = '▶  Bài tiếp theo:  ' + n.title + (n.channel ? '  ·  ' + n.channel : '');
     var mq = el.firstChild;
@@ -3375,6 +3449,13 @@
     C.ev.on('ui', renderUi);
     C.ev.on('search', renderSearch);
     C.ev.on('karaoke', renderKaraokeBtn);
+    C.ev.on('karaoke', function () {                   // bat/tat Karaoke (TV hoac dien thoai): dong bang chip dang mo va ve lai bo chip theo che do moi (tat -> chip mac dinh)
+      var a = document.activeElement, was = sugVisible() && a && sugTopics && sugTopics.contains(a), inSearch = sugVisible() && a === $('searchEt');
+      topicsSig = '';
+      if (sugVisible() && !kbOn) { hideSug(); if (was) { sugQuiet = true; try { N.focus($('searchEt')); } finally { sugQuiet = false; } } }
+      if (sugTopics) { if (a && sugTopics.contains(a)) { try { a.blur(); } catch (e) { } } buildTopics(); }
+      if (inSearch) showSug();                         // dang tro o o tim kiem: hien lai bang theo che do moi
+    });
     C.ev.on('repeat', renderRepeat);
     C.ev.on('reaction', function (id) { K.fx.fire(id); });
     C.ev.on('message', function (m) { K.fx.message(m.sender, m.text); });

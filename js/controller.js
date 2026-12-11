@@ -187,7 +187,7 @@
     var n = queue[0] || null;
     if (!n && repeatMode === 2 && current) n = current;
     if (!n) n = seedPool[0] || null;
-    return n ? { title: n.title, channel: n.channel } : null;
+    return n ? { title: n.title, channel: n.channel, videoId: n.videoId || '', source: n.source || '' } : null;
   };
   /** Goi som khi sap het bai de co san bai goi y neu hang doi trong. */
   C.prefetchNext = function () {

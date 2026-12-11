@@ -2,7 +2,7 @@
  *
  * Cach hoat dong:
  *  1. index.html (file nay) la trang khoi dong co dinh cua app tren TV.
- *  2. Chay ban da luu ngay. ~5 giay sau khi mo va moi 10 phut, js/updatebox.js goi YPShell.check() hoi GitHub; co ban moi -> tai (js, css, html), luu IndexedDB, hien hop DO 'CAP NHAT / BO QUA'.
+ *  2. Chay ban da luu ngay. ~5 giay sau khi mo va moi 10 phut, js/updatebox.js goi YPShell.check() hoi GitHub; co ban moi -> tai (js, css, html), cat o cho CHO (IndexedDB 'pending'), hien hop DO 'CAP NHAT / BO QUA'. Chi khi bam CAP NHAT moi doi sang ban moi; BO QUA thi lan mo app sau hop do hien lai.
  *  3. Chay giao dien that (app.html = MUSIC/KARAOKE hoac yt/index.html = YOUTUBE) tu cac file da luu.
  *  4. Mat mang / GitHub loi / chua tai duoc -> chay ban da luu; chua co ban luu -> chay thang ban co san trong goi cai dat.
  *  5. Ban moi loi ngay luc khoi dong -> tu bo ban do, quay ve ban trong goi, khong thu lai cho den khi co ban moi hon.
@@ -144,15 +144,29 @@
     }).then(function () { return { commit: remote.commit, date: remote.date, files: files, at: Date.now() }; });
   }
 
-  /** Hoi GitHub; co ban moi thi tai + luu. Tra ve ban dang dung moi nhat ({bundle, changed}). */
+  /** Gop file cua ban dang chay + ban da tai san (cho cache: file nao khong doi sha thi khong tai lai). */
+  function mergeCache(b, pd) {
+    var files = {}, k;
+    if (b && b.files) for (k in b.files) files[k] = b.files[k];
+    if (pd && pd.files) for (k in pd.files) files[k] = pd.files[k];
+    return { files: files };
+  }
+
+  /** Hoi GitHub; co ban moi thi tai + luu. Tra ve ban dang dung moi nhat ({bundle, changed}).
+   *  - Chua co ban luu (lan dau / sau loi): luu thang vao 'bundle' va chay ngay.
+   *  - Da co ban dang chay: ban moi chi luu o cho CHO ('pending'), KHONG thay ban dang chay. Chi khi nguoi dung bam CAP NHAT
+   *    (YPShell.restart) moi chuyen 'pending' thanh 'bundle'. Bam BO QUA -> lan mo app sau van thay thong bao cap nhat. */
   function update(b, opt) {
     opt = opt || {};
     return fetchRemote().then(function (r) {
       ls('yp_shell_chk', Date.now());
       if (b && b.commit === r.commit) return { bundle: b, changed: false, state: 'same' };
       if (r.commit === ls('yp_shell_bad')) return { bundle: b, changed: false, state: 'bad' };
-      return download(r, b, opt.prog).then(function (nb) {
-        return idbPut('bundle', nb).then(function () { return { bundle: nb, changed: true, state: 'new' }; });
+      return timed(idbGet('pending'), 4000, 'bo nho').then(null, function () { return null; }).then(function (pd) {
+        if (pd && pd.commit === r.commit) return { bundle: pd, changed: true, state: 'new' };      // da tai xong tu lan mo truoc (nguoi dung da bo qua): khong tai lai
+        return download(r, mergeCache(b, pd), opt.prog).then(function (nb) {
+          return idbPut(b ? 'pending' : 'bundle', nb).then(function () { return { bundle: nb, changed: true, state: 'new' }; });
+        });
       });
     });
   }
@@ -219,7 +233,7 @@
     function fail() {
       W.removeEventListener('error', onErr, true);
       ls('yp_shell_bad', b.commit);
-      idbDel('bundle').then(null, function () { }).then(function () { go('index.html?safe=1'); });
+      idbDel('bundle').then(null, function () { }).then(function () { return idbDel('pending'); }).then(null, function () { }).then(function () { go('index.html?safe=1'); });
     }
     function finish() {
       W.removeEventListener('error', onErr, true);
@@ -249,12 +263,19 @@
       check: function (cb) {
         update(latest || running, {}).then(function (r) {
           if (r.changed) { latest = r.bundle; Y.pending = short(r.bundle.commit); }
-          cb(null, { state: r.state, short: short(r.bundle && r.bundle.commit), current: Y.short });
+          var st = r.state, sh = short(r.bundle && r.bundle.commit);
+          if (st === 'same' && Y.pending) { st = 'new'; sh = Y.pending; }       // ban moi da tai san tu truoc, chua bam CAP NHAT
+          cb(null, { state: st, short: sh, current: Y.short });
         }, function (e) { cb(e); });
       },
-      restart: function () { go('index.html'); },
+      /** Dung ban da tai: chuyen ban CHO thanh ban chinh roi mo lai app. */
+      restart: function () {
+        var nb = latest;
+        if (nb && nb !== running) idbPut('bundle', nb).then(function () { return idbDel('pending'); }).then(function () { go('index.html'); }, function () { go('index.html'); });
+        else go('index.html');
+      },
       /** Xoa ban da tai, lan sau dung ban trong goi cai dat. */
-      reset: function (cb) { idbDel('bundle').then(function () { ls('yp_shell_chk', null); cb && cb(null); }, function (e) { cb && cb(e); }); },
+      reset: function (cb) { idbDel('bundle').then(function () { return idbDel('pending'); }).then(function () { ls('yp_shell_chk', null); cb && cb(null); }, function (e) { cb && cb(e); }); },
       onPending: null
     };
     // Kiem tra khi mo app (~5 giay) va moi 10 phut do js/updatebox.js dam nhan (tu cap nhat qua GitHub), hien hop thong bao do.

@@ -143,6 +143,7 @@
       if (score < bestScore) { bestScore = score; best = c; }
     }
     if (best) N.focus(best);
+    else if (N.scope && N.scope._edge) N.scope._edge(dir, cur);      // het duong trong bang noi: cho bang tu xu ly (vd bang xo xuong dong lai khi bam LEN o dong dau)
   }
   N.move = move;
 

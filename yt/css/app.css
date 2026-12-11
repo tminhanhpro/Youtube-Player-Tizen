@@ -222,3 +222,24 @@ html,body{background:#121026}
 .ppsheet .cs{font-size:22px;color:#9A9AB0;margin-top:12px;text-align:center}
 .ppsheet.cdel .ppbtn{height:92px;font-size:38px;padding:0 56px;margin-top:26px}
 .ppsheet.center{text-align:center}
+
+/* ---- Sap het video: dong chu chay dau man hinh + o "Video tiep theo" goc phai duoi ---- */
+#up-banner{position:absolute;left:0;top:0;width:1920px;height:76px;z-index:20;overflow:hidden;background:rgba(0,0,0,.82);border-bottom:3px solid #FF4D8D;pointer-events:none}
+#up-banner .mq{position:absolute;left:0;top:0;line-height:73px;font-size:36px;font-weight:600;color:#fff;white-space:nowrap;will-change:transform}
+@keyframes upScroll{from{transform:translateX(1920px)}to{transform:translateX(-100%)}}
+#up-card{position:absolute;right:48px;bottom:56px;width:600px;z-index:20;display:flex;align-items:center;padding:10px;border-radius:18px;background:rgba(12,12,22,.9);border:3px solid #FF4D8D;box-shadow:0 8px 28px rgba(0,0,0,.7);pointer-events:none}
+#up-card.hidden{display:none}
+#up-card .uth{position:relative;flex:0 0 auto;width:224px;height:126px;border-radius:12px;overflow:hidden;background:#222}
+#up-card .uth img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover}
+#up-card .utx{flex:1;min-width:0;margin-left:18px}
+#up-card .ul{font-size:22px;font-weight:800;color:#FF4D8D;letter-spacing:.5px;white-space:nowrap}
+#up-card .ut{font-size:29px;font-weight:700;color:#fff;line-height:1.25;max-height:72px;overflow:hidden;margin-top:6px}
+#up-card .uc{font-size:22px;color:#B8B8CC;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---- Vien FULL + nen tim cho ket qua tim kiem (giong anh mau; khop che do MUSIC / KARAOKE) ---- */
+#main{background:linear-gradient(180deg,#2C104A 0%,#45125F 55%,#591373 100%);border-radius:28px 28px 0 0}
+.card{background:#1F2745;border:3px solid #5A5F94;border-radius:18px;padding:5px}
+.card .th{border-radius:11px}
+.card.chan .th{border-radius:0}
+.avcard{background:#1F2745;border:3px solid #5A5F94;border-radius:18px}
+.card:focus{border-color:#fff!important}

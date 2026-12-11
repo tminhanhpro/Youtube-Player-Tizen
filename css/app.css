@@ -529,3 +529,39 @@ body.noq #queuePanel { display: none; }
 .pfgrid { display: flex; flex-wrap: wrap; margin: 4px 0 6px 0; }
 .pfcell { width: 84px; height: 84px; border-radius: 50%; margin: 6px 14px 6px 0; display: flex; align-items: center; justify-content: center; font-size: 42px; border: 5px solid transparent; box-sizing: border-box; }
 .pfcell.sel { border-color: #fff; }
+
+/* ---------------------------------------------------------------- o "Bai tiep theo" noi goc phai duoi video (giong YouTube) */
+#nextCard { position: absolute; right: 12px; bottom: 84px; width: 300px; z-index: 7; display: none; align-items: center; padding: 6px; border-radius: 12px; background: rgba(12,12,22,.9); border: 3px solid #FF4D8D; box-shadow: 0 6px 22px rgba(0,0,0,.7); pointer-events: none; }
+#nextCard .nct { position: relative; flex: 0 0 auto; width: 104px; height: 58px; border-radius: 8px; overflow: hidden; background: #1B1B26; }
+#nextCard .nct img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+#nextCard .ncx { flex: 1; min-width: 0; margin-left: 10px; }
+#nextCard .ncl { font-size: 13px; font-weight: 800; color: #FF4D8D; letter-spacing: .5px; white-space: nowrap; }
+#nextCard .nctt { font-size: 16px; font-weight: 700; color: #fff; line-height: 1.2; max-height: 38px; overflow: hidden; margin-top: 2px; }
+#nextCard .ncch { font-size: 13px; color: #B8B8CC; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#videoBox.full #nextCard { right: 48px; bottom: 56px; width: 600px; padding: 10px; border-radius: 18px; }
+#videoBox.full #nextCard .nct { width: 224px; height: 126px; border-radius: 12px; }
+#videoBox.full #nextCard .ncx { margin-left: 18px; }
+#videoBox.full #nextCard .ncl { font-size: 22px; }
+#videoBox.full #nextCard .nctt { font-size: 29px; max-height: 72px; margin-top: 6px; }
+#videoBox.full #nextCard .ncch { font-size: 22px; margin-top: 6px; }
+
+/* ---------------------------------------------------------------- Vien FULL + nen tim cho ket qua tim kiem / khung dang phat (giong anh mau) */
+body.dark { --rim: #5A5F94; --rcard: #1F2745; --rnow: #172033; }
+/* nen phia sau ket qua tim kiem: tim dam -> tim sang (padding cua #gcol nho de #gridScroll co ke tu do rong con lai) */
+body.dark #gcol { background: linear-gradient(180deg, #2C104A 0%, #45125F 55%, #591373 100%); border-radius: 24px; padding: 8px 10px 6px 10px; }
+/* the ket qua: vien day du 4 canh (tong dem + vien giu 10px nhu cu nen kich thuoc anh khong doi) */
+body.dark .card, body.dark .card.horiz, body.dark .card.horiz.comp { background: var(--rcard); border-color: var(--rim); border-radius: 18px; }
+body.dark .card:not(:focus) { border-width: 3px; padding: 7px 7px 9px 7px; }
+body.dark .card.horiz:not(:focus) { padding: 9px; }
+body.dark .card.horiz.comp:not(:focus) { padding: 7px; }
+body.dark .card:not(.horiz) .th { border-radius: 10px; }
+body.dark .more { background: var(--rcard); border-color: var(--rim); }
+/* khung dang phat: vien day du quanh ca khung + quanh video */
+body.dark #nowPanel { background: var(--rnow); border: 3px solid var(--rim); padding: 15px 19px 17px 19px; }
+#videoBox:not(.full) { border: 3px solid var(--rim, #5A5F94); border-radius: 16px; }
+#videoBox.full { border: 0; border-radius: 0; }
+
+/* ---- Chip the loai karaoke (hien khi KARAOKE bat va tro vao o tim kiem) ---- */
+.tpchip.kara { background: var(--rcard, #1F2745); border-color: var(--rim, #5A5F94); }
+.tpchip.kara.on { background: #E53946; border-color: #E53946; color: #fff; }
+.tpchip.kara:focus { background: #29B6F6 !important; color: #00131A !important; border-color: #fff; }

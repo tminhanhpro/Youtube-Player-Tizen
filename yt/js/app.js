@@ -1147,6 +1147,7 @@
 
     function load(item) {
       st.item = item; st.w = null; st.ryd = null; sb = []; sbSkipped = {}; sbDrawn = false; lastSave = Date.now();
+      upHide();
       $('osd-title').textContent = item.title || '…'; $('osd-spin').className = '';
       $('osd-pos').style.width = '0'; $('osd-buf').style.width = '0'; clear($('osd-sb'));
       var prev = Lib.pos(item.id); st.seekTo = (prev && prev.pos > 10 && prev.len && prev.pos < prev.len - 30) ? prev.pos : 0;
@@ -1193,6 +1194,7 @@
         if (!sbDrawn && sb.length) { sbDrawn = true; drawSB(); }
       }
       $('osd-time').textContent = YT.fmtDuration(t) + ' / ' + (d > 0 ? YT.fmtDuration(d) : 'TRỰC TIẾP');
+      upTick(t, d);
       for (var i = 0; i < sb.length; i++) {
         var s = sb[i];
         if (t >= s.start && t < s.end - 0.3 && !sbSkipped[s.uuid]) {
@@ -1220,6 +1222,50 @@
       var d = v.duration || 0; var target = Math.max(0, Math.min(d || 1e9, v.currentTime + sec));
       v.currentTime = target; info((sec > 0 ? '⏩ +' : '⏪ ') + sec + 's'); osdShow();
     }
+    /* ---- Sap het video: dong chu chay o dau man hinh + o thumbnail nho (goc phai duoi) cho video ke tiep, giong che do MUSIC / YouTube ---- */
+    var UP_SEC = 20, upKey = '', upBanner = null, upCard = null;
+    function peekNext() {
+      if (!st || st.shorts) return null;
+      var cand = st.queue[st.idx + 1];
+      if (cand && cand.type === 'video') return cand;
+      if (st.w && st.w.related && st.w.related.items.length) {
+        var seen = {}; Lib.hist().slice(0, 50).forEach(function (h) { seen[h.id] = 1; });
+        return st.w.related.items.filter(function (x) { return x.type === 'video' && !seen[x.id]; })[0] || st.w.related.items.filter(function (x) { return x.type === 'video'; })[0] || null;
+      }
+      return null;
+    }
+    function upHide() {
+      if (upBanner) upBanner.className = 'hidden';
+      if (upCard) upCard.className = 'hidden';
+      upKey = '';
+    }
+    function upTick(t, d) {
+      var rem = d - t, n = (S.autoplay && d >= 40 && rem > 0 && rem <= UP_SEC && mode !== 'panel') ? peekNext() : null;
+      if (!n) { if (upKey) upHide(); return; }
+      if (!upBanner) {
+        upBanner = el('div', 'hidden'); upBanner.id = 'up-banner'; upBanner.appendChild(el('span', 'mq'));
+        upCard = el('div', 'hidden'); upCard.id = 'up-card';
+        var th = el('div', 'uth'); th.appendChild(el('img')); upCard.appendChild(th);
+        var tx = el('div', 'utx'); tx.appendChild(el('div', 'ul')); tx.appendChild(el('div', 'ut')); tx.appendChild(el('div', 'uc')); upCard.appendChild(tx);
+        root.appendChild(upBanner); root.appendChild(upCard);
+      }
+      var key = n.id + '|' + n.title;
+      if (key !== upKey) {
+        upKey = key;
+        var text = '▶  Video tiếp theo:  ' + (n.title || '') + (n.channel ? '  ·  ' + n.channel : '');
+        var mq = upBanner.firstChild; mq.textContent = text;
+        var secs = Math.max(10, Math.round((1920 + text.length * 19) / 170));
+        mq.style.animation = 'none'; void mq.offsetWidth; mq.style.animation = 'upScroll ' + secs + 's linear infinite';
+        var im = upCard.querySelector('img'); im.style.display = ''; im.onerror = function () { this.style.display = 'none'; };
+        im.src = n.thumb || YT.defaultThumb(n.id);
+        upCard.querySelector('.ut').textContent = n.title || '';
+        upCard.querySelector('.uc').textContent = n.channel || '';
+      }
+      upCard.querySelector('.ul').textContent = 'VIDEO TIẾP THEO · ' + Math.max(1, Math.ceil(rem)) + 's';
+      if (upBanner.className) upBanner.className = '';
+      if (upCard.className) upCard.className = '';
+    }
+
     function next() {
       if (st.shorts) {
         if (st.idx + 1 >= st.queue.length - 2 && st.token) { YT.shortsFeed(st.token).then(function (f) { st.queue = st.queue.concat(f.items); st.token = f.continuation; }); }
@@ -1236,7 +1282,7 @@
     }
     function prev() { if (v.currentTime > 5) { v.currentTime = 0; return; } if (st.idx > 0) { st.idx--; st.retry = 0; load(st.queue[st.idx]); } }
     function close() {
-      Play.stop(); var dg = $('osd-diag'); if (dg) dg.className = 'hidden';
+      Play.stop(); var dg = $('osd-diag'); if (dg) dg.className = 'hidden'; upHide();
       root.className = 'hidden'; panel.className = 'hidden'; document.body.classList.remove('playing'); mode = 'page'; keepAwake(false); st = null;
       setTimeout(function () { focusEl(document.activeElement && document.activeElement.classList.contains('f') ? document.activeElement : focusables(pageEl)[0]); }, 30);
     }
