@@ -1277,7 +1277,10 @@
     if (k === KEY.ENTER) { if (a && a._act) { e.preventDefault(); a._act(); } return; }
     if (k === KEY.BACK || k === KEY.ESC || k === KEY.BS) {
       e.preventDefault();
-      if (!back()) { try { if (window.tizen) tizen.application.getCurrentApplication().exit(); } catch (x) {} }
+      if (!back()) {
+        if (window.ypExitBox) window.ypExitBox();      // hỏi Ở LẠI / ĐÓNG bằng hộp đỏ to giữa màn hình
+        else { try { if (window.tizen) tizen.application.getCurrentApplication().exit(); } catch (x) {} }
+      }
     }
   });
 

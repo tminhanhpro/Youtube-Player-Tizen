@@ -2,7 +2,7 @@
  *
  * Cach hoat dong:
  *  1. index.html (file nay) la trang khoi dong co dinh cua app tren TV.
- *  2. Moi lan mo (toi da 15 phut/lan) hoi GitHub xem repo co ban moi khong. Co -> tai cac file thay doi (js, css, html), luu vao bo nho TV (IndexedDB).
+ *  2. Chay ban da luu ngay. ~5 giay sau khi mo va moi 10 phut, js/updatebox.js goi YPShell.check() hoi GitHub; co ban moi -> tai (js, css, html), luu IndexedDB, hien hop DO 'CAP NHAT / BO QUA'.
  *  3. Chay giao dien that (app.html = MUSIC/KARAOKE hoac yt/index.html = YOUTUBE) tu cac file da luu.
  *  4. Mat mang / GitHub loi / chua tai duoc -> chay ban da luu; chua co ban luu -> chay thang ban co san trong goi cai dat.
  *  5. Ban moi loi ngay luc khoi dong -> tu bo ban do, quay ve ban trong goi, khong thu lai cho den khi co ban moi hon.
@@ -13,8 +13,7 @@
   var CFG = {
     owner: 'tminhanhpro', repo: 'Youtube-Player-Tizen', branch: 'main',
     docs: { music: 'app.html', youtube: 'yt/index.html' },    // 2 giao dien that (ben trong goi cai dat cung co ban du phong y het)
-    checkEvery: 15 * 60 * 1000,      // mo app: toi da 15 phut moi hoi GitHub 1 lan
-    bgEvery: 60 * 60 * 1000,         // dang chay: moi gio hoi 1 lan (tai ngam, dung o lan mo sau)
+    checkEvery: 15 * 60 * 1000,      // chi dung khi CHUA co ban luu (lan dau / sau khi loi): 15 phut moi thu tai lai
     apiTimeout: 6000, fileTimeout: 20000, totalTimeout: 45000, parallel: 6
   };
 
@@ -231,7 +230,7 @@
   }
 
   /* ───────────── Thong tin / dieu khien cho man hinh Cai dat ───────────── */
-  var running = null, bgTimer = null;
+  var running = null, latest = null;     // running = ban dang chay; latest = ban moi nhat da tai ve (co the moi hon running)
   function toast(msg) {
     try {
       var t = D.createElement('div');
@@ -248,8 +247,8 @@
       setEnabled: function (on) { ls('yp_shell_off', on ? null : '1'); },
       /** Hoi GitHub ngay va tai ban moi neu co. cb(err, {state:'same'|'new'|'bad', short}). Ban moi dung o lan mo app sau (hoac Y.restart()). */
       check: function (cb) {
-        update(running, {}).then(function (r) {
-          if (r.changed) Y.pending = short(r.bundle.commit);
+        update(latest || running, {}).then(function (r) {
+          if (r.changed) { latest = r.bundle; Y.pending = short(r.bundle.commit); }
           cb(null, { state: r.state, short: short(r.bundle && r.bundle.commit), current: Y.short });
         }, function (e) { cb(e); });
       },
@@ -258,15 +257,7 @@
       reset: function (cb) { idbDel('bundle').then(function () { ls('yp_shell_chk', null); cb && cb(null); }, function (e) { cb && cb(e); }); },
       onPending: null
     };
-    clearInterval(bgTimer);
-    function bg() {
-      if (!Y.enabled()) return;
-      update(running, {}).then(function (r) {
-        if (r.changed) { Y.pending = short(r.bundle.commit); toast('Đã tải bản cập nhật mới. Mở lại ứng dụng để dùng.'); if (Y.onPending) { try { Y.onPending(Y.pending); } catch (e) { } } }
-      }, function () { });
-    }
-    setTimeout(bg, 60000);
-    bgTimer = setInterval(bg, CFG.bgEvery);
+    // Kiem tra khi mo app (~5 giay) va moi 10 phut do js/updatebox.js dam nhan (tu cap nhat qua GitHub), hien hop thong bao do.
   }
 
   /* ───────────── Chay ───────────── */
@@ -280,7 +271,8 @@
     function run(b) { if (finished) return; finished = true; D.removeEventListener('keydown', onKey, false); boot(b, entry, b && b.commit ? 'bundle' : 'pkg'); }
 
     timed(db().then(function () { return idbGet('bundle'); }), 5000, 'bo nho').then(function (b) { return b; }, function () { return null; }).then(function (b) {
-      var due = !b || Date.now() - (+ls('yp_shell_chk') || 0) > CFG.checkEvery;
+      if (b) { run(b); return; }                           // co ban luu: vao app ngay; updatebox.js se kiem tra ngam va hoi nguoi dung truoc khi cap nhat
+      var due = true;
       if (!b && Date.now() - (+ls('yp_shell_failat') || 0) < CFG.checkEvery) due = false;     // lan truoc chua tai duoc (mat mang / bo qua): 15 phut sau moi thu lai, khoi bat cho
       if (!due) { run(b); return; }
       say(b ? 'Đang kiểm tra cập nhật…' : 'Đang tải ứng dụng lần đầu…', b ? '' : 'Chỉ lần đầu, khoảng vài chục giây. Bấm OK / Quay lại để bỏ qua.');

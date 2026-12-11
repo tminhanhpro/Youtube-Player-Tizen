@@ -22,5 +22,98 @@
     }
     window.addEventListener('keydown', key, true); root.appendChild(box); document.body.appendChild(root); paint();
   };
+
+  /* ───────────── Thông báo cập nhật (dùng chung MUSIC / KARAOKE / YOUTUBE) ─────────────
+   * Mở app ~5 giây sau và cứ 10 phút một lần, hỏi GitHub. Có bản mới (đã tải xong) -> hiện hộp ĐỎ to giữa màn hình:
+   * nút CẬP NHẬT nằm đầu (bên trái), nút BỎ QUA bên phải. Bỏ qua = không nhắc lại cho đến lần mở app sau. */
+  var CHECK_MS = 10 * 60 * 1000, shown = false, skipped = false, busy = false;
+
+  /** Hộp ĐỎ to giữa màn hình, 2 nút: trái (mặc định chọn trước) và phải. Back / Esc = bấm nút phải nếu escRight, ngược lại nút trái. */
+  function redBox(o) {
+    var prev = document.activeElement, i = o.sel || 0, btns = [];
+    var root = document.createElement('div');
+    root.tabIndex = -1;
+    root.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;z-index:2147483647;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:Arial,Helvetica,sans-serif;outline:none';
+    var box = document.createElement('div');
+    box.style.cssText = 'width:1150px;max-width:94%;padding:56px 50px 50px;border-radius:28px;background:linear-gradient(180deg,#e0102f,#a80a22);border:6px solid #fff;box-shadow:0 0 0 12px rgba(224,16,47,.45),0 30px 90px rgba(0,0,0,.8)';
+    function add(text, css) { var e = document.createElement('div'); e.textContent = text; e.style.cssText = css; box.appendChild(e); }
+    add(o.title, 'font-size:72px;font-weight:800;letter-spacing:2px;margin-bottom:22px');
+    if (o.msg) add(o.msg, 'font-size:36px;line-height:54px;margin-bottom:44px;white-space:pre-line');
+    else box.firstChild.style.marginBottom = '44px';
+    var row = document.createElement('div'); row.style.cssText = 'display:flex;justify-content:center;gap:40px'; box.appendChild(row);
+    function close() {
+      window.removeEventListener('keydown', key, true);
+      try { document.body.removeChild(root); } catch (e) { }
+      try { if (prev && prev.focus) prev.focus(); } catch (e) { }
+      if (o.onClose) o.onClose();
+    }
+    function paint() {
+      btns.forEach(function (b, n) {
+        var on = n === i;
+        b.style.background = on ? '#fff' : 'rgba(0,0,0,.35)';
+        b.style.color = on ? '#c4082a' : '#fff';
+        b.style.transform = on ? 'scale(1.08)' : 'none';
+      });
+    }
+    function btn(text, act, wide) {
+      var run = function () { close(); act(); };
+      var b = document.createElement('div'); b.textContent = text; b._a = run; b.onclick = run;
+      b.style.cssText = 'font-size:46px;font-weight:800;padding:22px ' + (wide ? 90 : 60) + 'px;border-radius:60px;border:4px solid #fff;cursor:pointer;transition:transform .1s';
+      row.appendChild(b); btns.push(b);
+    }
+    btn(o.left[0], o.left[1], true);        // nút bên trái (nằm đầu)
+    btn(o.right[0], o.right[1], false);     // nút bên phải
+    function key(e) {
+      var k = e.keyCode;
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (k === 37) i = 0; else if (k === 39) i = 1;
+      else if (k === 13) return btns[i]._a();
+      else if (k === 10009 || k === 27 || k === 8) return btns[o.escRight ? 1 : 0]._a();
+      paint();
+    }
+    window.addEventListener('keydown', key, true);
+    root.appendChild(box); document.body.appendChild(root); paint();
+    try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); root.focus(); } catch (e) { }   // lấy phím khỏi khung YouTube nhúng
+  }
+
+  window.ypUpdateNotice = function (ver, onUpdate) {
+    if (shown) return;
+    shown = true;
+    redBox({
+      title: 'CÓ BẢN CẬP NHẬT MỚI',
+      msg: 'Đã tải xong bản mới' + (ver ? ' (' + ver + ')' : '') + '.\nBấm CẬP NHẬT để khởi động lại và dùng ngay.\n(Đang phát nhạc / video sẽ bị ngắt khi cập nhật.)',
+      left: ['CẬP NHẬT', onUpdate], right: ['BỎ QUA', function () { skipped = true; }],
+      escRight: true, onClose: function () { shown = false; }
+    });
+  };
+
+  var exitOpen = false;
+  /** Hộp hỏi thoát app (dùng chung 3 chế độ): "Ở lại" bên trái (chọn sẵn, Back = ở lại), "Đóng" bên phải. */
+  window.ypExitBox = function () {
+    if (exitOpen) return;
+    exitOpen = true;
+    redBox({
+      title: 'THOÁT ỨNG DỤNG?',
+      msg: 'Bạn muốn ở lại hay đóng Youtube Player?',
+      left: ['Ở LẠI', function () { }], right: ['ĐÓNG', function () {
+        try { if (window.tizen && tizen.application) tizen.application.getCurrentApplication().exit(); else window.close(); } catch (e) { }
+      }],
+      escRight: false, onClose: function () { exitOpen = false; }
+    });
+  };
+
+  function tick() {
+    var Y = window.YPShell;
+    if (!Y || !Y.ready || skipped || shown || busy || !Y.enabled()) return;
+    function notify(v) { window.ypUpdateNotice(v, function () { Y.restart(); }); }
+    if (Y.pending) { notify(Y.pending); return; }        // đã tải sẵn từ trước
+    busy = true;
+    Y.check(function (e, r) {
+      busy = false;
+      if (!e && r && r.state === 'new') notify(r.short);
+    });
+  }
+  setTimeout(tick, 5000);
+  setInterval(tick, CHECK_MS);
   window.YP_NOTE = 'Cập nhật từ GitHub: js, css, app.html, thư mục yt/ (tự áp dụng).\nPhải cài lại bằng Tizen Studio khi sửa: config.xml, shell.js, index.html, icon.png, img/, data/, player.html.';
 })();

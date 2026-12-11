@@ -3134,6 +3134,7 @@
 
   function confirmExit() {
     if (stack.length) return;
+    if (window.ypExitBox) { window.ypExitBox(); return; }      // hộp đỏ to giữa màn hình (js/updatebox.js)
     var body = mk('div', 'center'); body.innerHTML = '<h2>Thoát Youtube Player?</h2>';
     var d, stay;
     var row = mk('div', 'row2'); row.style.justifyContent = 'center';
