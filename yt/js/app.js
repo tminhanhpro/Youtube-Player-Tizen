@@ -217,6 +217,22 @@
     if (!cur || !cur.classList || !cur.classList.contains('f') || list.indexOf(cur) < 0) { focusEl(list[0]); return; }
     var c = cur.getBoundingClientRect(), best = null, bs = 1e12;
     var cx = c.left + c.width / 2, cy = c.top + c.height / 2;
+    if (root === $('nav') || root === pageEl || root === drop) {
+      list.forEach(function (e) {
+        if (e === cur) return;
+        var r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, s;
+        if (dir === 'left' || dir === 'right') {
+          if (Math.min(r.bottom, c.bottom) - Math.max(r.top, c.top) <= Math.min(r.height, c.height) / 2) return;   // chi trong cung hang
+          s = dir === 'left' ? cx - x : x - cx; if (s <= 0) return;
+        } else {
+          var gap = dir === 'up' ? cy - y : y - cy; if (gap <= Math.min(r.height, c.height) / 2) return;   // hang ke tiep
+          s = Math.round(gap / 40) * 10000 + Math.abs(x - cx);
+        }
+        if (s < bs) { bs = s; best = e; }
+      });
+      if (best) focusEl(best); else if (dir === 'down' && cur.onEdgeDown) cur.onEdgeDown();
+      return;
+    }
     list.forEach(function (e) {
       if (e === cur) return;
       var r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, dx = x - cx, dy = y - cy, ok, p, o;
@@ -282,7 +298,9 @@
     setQ(topQ);
     var mb = item(top, 'modeitem', null, '⇄  Chế độ ▾', function () { openModeMenu(mb); });
     var pf = PF.active();
-    var ub = item(top, 'pill', 'account', pf ? (PF.ICONS[pf.icon] || PF.ICONS[0])[0] + ' ' + pf.name : '☺ Tài khoản', function () { openUserMenu(ub); });
+    var ub = item(top, 'pfbtn', 'account', '', function () { openUserMenu(ub); });
+    var ic = pf ? (PF.ICONS[pf.icon] || PF.ICONS[0]) : ['👤', '#546E7A'], pi = el('span', 'pficon', ic[0]); pi.style.background = ic[1];
+    ub.appendChild(pi); ub.appendChild(el('span', 'pfn', pf ? pf.name : 'User'));
     var ck = el('div', 'clock'); ck.id = 'clock'; top.appendChild(ck); tick();
     [['home', 'Trang chủ'], ['trend', 'Thịnh hành'], ['foryou', 'Dành cho bạn'], ['fav', 'Yêu thích'], ['music', 'Âm nhạc'], ['cartoon', 'Hoạt hình'], ['game', 'Trò chơi'],
       ['news', 'Tin tức'], ['tech', 'Công nghệ'], ['live', 'Trực tiếp'], ['study', 'Học tập'], ['subs', 'Đăng ký'], ['lib', 'Thư viện'], ['settings', 'Cài đặt']
@@ -317,21 +335,32 @@
   function pick(fn) { return function () { Ovl.close(); fn(); }; }
 
   /** Menu xổ xuống "Chế độ": MUSIC, KARAOKE / YOUTUBE (đang ở YOUTUBE). anchor = nút để căn vị trí. */
+  /** Bang xo xuong tai khoan: giong showProfileMenu cua che do MUSIC. */
   function openUserMenu(anchor) {
-    var r = anchor.getBoundingClientRect(), root = Ovl.open('dropovl', 0), box = el('div', 'dropmenu'); root.appendChild(box);
-    box.style.left = Math.min(1480, r.left) + 'px'; box.style.top = (r.bottom + 10) + 'px';
-    var act = PF.active(), cur = null;
-    function row(ico, name, sel, fn) {
-      var it = el('div', 'dit f' + (sel ? ' sel' : '')); it.tabIndex = -1;
-      it.appendChild(el('span', 'ico', ico)); it.appendChild(el('span', 'lbl', name)); it.appendChild(el('span', 'ck', sel ? '✓' : ''));
-      it._act = fn; it.addEventListener('click', fn); box.appendChild(it); if (sel || !cur) cur = it;
+    var list = PF.list(), act = PF.active();
+    if (!list.length) { go('accform', { kind: 'create' }); return; }
+    var r = anchor.getBoundingClientRect(), root = Ovl.open('pfovl', 0), sheet = el('div', 'pfsheet'); root.appendChild(sheet);
+    sheet.style.left = Math.max(0, r.right - 480) + 'px'; sheet.style.top = (r.bottom + 8) + 'px';
+    var focus = null;
+    function row(box, cls, ico, name, fn) {
+      var it = el('div', cls + ' f'); it.tabIndex = -1; if (ico) it.appendChild(ico);
+      it.appendChild(el('div', 'n', name)); it._act = pick(fn); it.addEventListener('click', it._act); box.appendChild(it); return it;
     }
-    PF.list().forEach(function (p) {
-      var sel = !!act && p.id === act.id;
-      row((PF.ICONS[p.icon] || PF.ICONS[0])[0], p.name, sel, pick(function () { if (sel) return; if (PF.switchTo(p.id)) PF.reloadApp(); else toast('Không đổi được tài khoản'); }));
+    function form(kind) { return function () { go('accform', { kind: kind }); }; }
+    sheet.appendChild(el('div', 'sec', 'CHỌN PROFILE'));
+    var box = el('div', list.length > 6 ? 'pflist scroll' : ''); sheet.appendChild(box);
+    list.forEach(function (p) {
+      var sel = !!act && p.id === act.id, ic = PF.ICONS[p.icon] || PF.ICONS[0], pi = el('span', 'pficon', ic[0]); pi.style.background = ic[1];
+      var it = row(box, 'catrow' + (sel ? ' sel' : ''), pi, p.name, function () { if (sel) return; if (PF.switchTo(p.id)) PF.reloadApp(); else toast('Không đổi được tài khoản'); });
+      if (sel) { it.appendChild(el('span', 'ck', '✓')); focus = it; }
     });
-    row('⚙', 'Quản lý tài khoản', false, pick(function () { stack = []; go('account', null, true); }));
-    setTimeout(function () { focusEl(cur); }, 30);
+    var add = row(sheet, 'addcat', null, '＋  Tạo tài khoản mới', form('create'));
+    row(sheet, 'catrow', el('span', 'pfem', '🔑'), 'Đăng nhập hồ sơ khác', form('login'));
+    sheet.appendChild(el('div', 'sec', 'PROFILE ĐANG DÙNG'));
+    row(sheet, 'catrow', el('span', 'pfem', '☁'), 'Mã khôi phục & đồng bộ', function () { go('account'); });
+    if (SY.code()) row(sheet, 'catrow', el('span', 'pfem', '🔒'), 'Đổi mật khẩu', form('setpass'));
+    row(sheet, 'catrow', el('span', 'pfem', '✎'), 'Sửa tên / biểu tượng / xoá', function () { if (act) go('accform', { kind: 'edit' }); });
+    setTimeout(function () { focusEl(focus || add); }, 30);
   }
   function openModeMenu(anchor) {
     var r = anchor && anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : { left: 700, top: 400, right: 700, bottom: 400 };
@@ -889,6 +918,8 @@
           });
         }
       });
+      var delb = el('div', 'btn f', 'XOÁ PROFILE'), sure = false; delb.tabIndex = -1; root.appendChild(delb);
+      delb._act = function () { if (!sure) { sure = true; delb.textContent = 'Bấm OK lần nữa để xoá “' + act.name + '”'; return; } PF.remove(act.id); toast('Đã xoá profile'); PF.reloadApp(); };
     } else { back(); }
   };
 
@@ -1216,6 +1247,7 @@
     if (drop) {
       var sbx = $('topq'), inDrop = drop.contains(a), inSearch = sbx.contains(a);
       if (k === KEY.BACK || k === KEY.ESC) { e.preventDefault(); closeDrop(); quiet = true; sbx.focus(); quiet = false; return; }
+      if (a === $('qin') && (k === KEY.LEFT || k === KEY.RIGHT)) return;
       if (inSearch && k === KEY.DOWN && focusables(drop)[0]) { e.preventDefault(); focusEl(focusables(drop)[0]); return; }
       if (inDrop && (k === KEY.UP || k === KEY.DOWN || k === KEY.LEFT || k === KEY.RIGHT)) {
         e.preventDefault(); move(drop, k === KEY.UP ? 'up' : k === KEY.DOWN ? 'down' : k === KEY.LEFT ? 'left' : 'right');
