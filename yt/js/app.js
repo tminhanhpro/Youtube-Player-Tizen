@@ -320,7 +320,7 @@
     function open(cls, ms) {
       close(); prev = document.activeElement; root = el('div', 'ovl ' + cls); document.body.appendChild(root);
       root.addEventListener('click', function (e) { if (e.target === root) close(); });
-      Ovl.touch(ms); return root;
+      Ovl.ms = 0; Ovl.touch(ms); return root;
     }
     function touch(ms) { if (ms) Ovl.ms = ms; clearTimeout(timer); if (Ovl.ms) timer = setTimeout(close, Ovl.ms); }
     function key(e) {
@@ -330,7 +330,7 @@
       if (dir) { move(root, dir); return; }
       if (k === KEY.ENTER) { var a = document.activeElement; if (a && a._act && root.contains(a)) a._act(); }
     }
-    return { open: open, close: close, key: key, touch: touch, isOpen: function () { return !!root; }, ms: 0 };
+    return { open: open, close: close, key: key, touch: touch, isOpen: function () { return !!root; }, has: function (n) { return !!root && root.contains(n); }, ms: 0 };
   })();
   function pick(fn) { return function () { Ovl.close(); fn(); }; }
 
@@ -338,7 +338,7 @@
   /** Bang xo xuong tai khoan: giong showProfileMenu cua che do MUSIC. */
   function openUserMenu(anchor) {
     var list = PF.list(), act = PF.active();
-    if (!list.length) { go('accform', { kind: 'create' }); return; }
+    if (!list.length) { openAccForm('create'); return; }
     var r = anchor.getBoundingClientRect(), root = Ovl.open('pfovl', 0), sheet = el('div', 'pfsheet'); root.appendChild(sheet);
     sheet.style.left = Math.max(0, r.right - 480) + 'px'; sheet.style.top = (r.bottom + 8) + 'px';
     var focus = null;
@@ -346,7 +346,7 @@
       var it = el('div', cls + ' f'); it.tabIndex = -1; if (ico) it.appendChild(ico);
       it.appendChild(el('div', 'n', name)); it._act = pick(fn); it.addEventListener('click', it._act); box.appendChild(it); return it;
     }
-    function form(kind) { return function () { go('accform', { kind: kind }); }; }
+    function form(kind) { return function () { openAccForm(kind); }; }
     sheet.appendChild(el('div', 'sec', 'CHỌN PROFILE'));
     var box = el('div', list.length > 6 ? 'pflist scroll' : ''); sheet.appendChild(box);
     list.forEach(function (p) {
@@ -359,7 +359,7 @@
     sheet.appendChild(el('div', 'sec', 'PROFILE ĐANG DÙNG'));
     row(sheet, 'catrow', el('span', 'pfem', '☁'), 'Mã khôi phục & đồng bộ', function () { go('account'); });
     if (SY.code()) row(sheet, 'catrow', el('span', 'pfem', '🔒'), 'Đổi mật khẩu', form('setpass'));
-    row(sheet, 'catrow', el('span', 'pfem', '✎'), 'Sửa tên / biểu tượng / xoá', function () { if (act) go('accform', { kind: 'edit' }); });
+    row(sheet, 'catrow', el('span', 'pfem', '✎'), 'Sửa tên / biểu tượng / xoá', function () { if (act) openAccForm('edit'); });
     setTimeout(function () { focusEl(focus || add); }, 30);
   }
   function openModeMenu(anchor) {
@@ -742,7 +742,7 @@
 
   // ───────────── Tài khoản (dùng chung với chế độ MUSIC, KARAOKE): đăng nhập, mã khôi phục, đồng bộ ─────────────
   function refreshNav() { buildNav(); setNavActive(curPage ? curPage.name : ''); }
-  function toAccount() { stack = []; go('account', null, true); }
+  function toAccount() { Ovl.close(); stack = []; go('account', null, true); }
   function cleanName(n) { return String(n || '').replace(/\s+/g, ' ').replace(/^ | $/g, '').substring(0, 20); }
   function whyErr(e) { return (e && e.message) || 'kiểm tra mạng'; }
   function syncText() {
@@ -773,40 +773,53 @@
     refreshNav(); toast('Đã tạo tài khoản “' + name + '”, đang đồng bộ…'); SY.join(code, joined);
   }
 
-  function formPage(root, o) {
-    root.appendChild(el('h1', 'ptitle', o.title));
-    if (o.hint) root.appendChild(el('div', 'empty hint', o.hint));
+  /** Popup nhập liệu (giống 100% chế độ MUSIC, KARAOKE: cùng kích cỡ, vị trí sát mép trên để bàn phím TV không che ô gõ). */
+  function popForm(o) {
+    var root = Ovl.open('popovl', 0), sh = el('div', 'ppsheet'); root.appendChild(sh);
+    sh.style.width = (o.width || 900) + 'px'; sh.style.left = (o.x == null ? 510 : o.x) + 'px'; sh.style.top = (o.y == null ? 40 : o.y) + 'px';
+    sh.appendChild(el('div', 'pph', o.title));
+    if (o.hint) sh.appendChild(el('div', 'ppmuted', o.hint));
     var ins = [], busy = false, ctx = { icon: o.icon || 0 };
     (o.fields || []).forEach(function (f) {
-      var w = el('div', 'srow col'), lb = el('span', 'sl', f.label); w.appendChild(lb);
-      var i = el('input', 'f'); i.type = 'text'; i.tabIndex = -1; i.maxLength = f.max || 40; i.value = f.value || ''; i.placeholder = f.ph || '';
-      i.addEventListener('keydown', function (e) { if (e.keyCode === 65376) i.blur(); });
-      w.appendChild(i); root.appendChild(w); ins.push(i);
+      var i = el('input', 'ppfield f'); i.type = 'text'; i.tabIndex = -1; i.maxLength = f.max || 40; i.value = f.value || ''; i.placeholder = f.label || '';
+      i.addEventListener('keydown', function (e) {
+        if (e.keyCode === 65376) { i.blur(); var l = focusables(sh), n = l.indexOf(i); focusEl(l[n + 1] || l[0]); }   // gõ xong -> sang ô / nút kế tiếp
+      });
+      sh.appendChild(i); ins.push(i);
     });
     if (o.icon !== undefined) {
-      var ir = el('div', 'srow f'); ir.tabIndex = -1; ir.appendChild(el('span', 'sl', 'Biểu tượng (bấm OK để đổi)'));
-      var iv = el('span', 'sv', PF.ICONS[ctx.icon][0]); ir.appendChild(iv);
-      ir._act = function () { ctx.icon = (ctx.icon + 1) % PF.ICONS.length; iv.textContent = PF.ICONS[ctx.icon][0]; };
-      root.appendChild(ir);
+      sh.appendChild(el('div', 'ppsec', 'CHỌN BIỂU TƯỢNG'));
+      var grid = el('div', 'pfgrid'), cells = [];
+      PF.ICONS.forEach(function (ic, n) {
+        var c = el('div', 'pfcell f' + (n === ctx.icon ? ' sel' : ''), ic[0]); c.tabIndex = -1; c.style.background = ic[1];
+        c._act = function () { ctx.icon = n; cells.forEach(function (x, j) { x.classList.toggle('sel', j === n); }); };
+        c.addEventListener('click', c._act); cells.push(c); grid.appendChild(c);
+      });
+      sh.appendChild(grid);
     }
-    var ok = el('div', 'btn f', o.ok || 'Đồng ý'); ok.tabIndex = -1;
-    ok._act = function () {
+    var row = el('div', 'pprow'); sh.appendChild(row);
+    function btn(text, cls, fn) {
+      var b = el('div', 'ppbtn f' + (cls ? ' ' + cls : ''), text); b.tabIndex = -1; b._act = function () { fn(b); }; b.addEventListener('click', b._act); row.appendChild(b); return b;
+    }
+    var ok = btn(o.ok || 'Đồng ý', 'red', function () {
       if (busy) return;
       busy = true;
       o.onOk(ins.map(function (i) { return i.value; }), ctx, function () { busy = false; });
-    };
-    var no = el('div', 'btn f', 'Huỷ'); no.tabIndex = -1; no._act = function () { back(); };
-    root.appendChild(ok); root.appendChild(no);
+    });
+    (o.extra || []).forEach(function (x) { btn(x.text, '', x.fn); });
+    btn('Hủy', '', function () { Ovl.close(); });
+    setTimeout(function () { focusEl(ins[0] || ok); }, 30);
   }
 
-  PAGES.accform = function (root, arg) {
-    var kind = arg && arg.kind, cloud = SY.configured(), act = PF.active();
+  function openAccForm(kind) {
+    var cloud = SY.configured(), act = PF.active();
     if (kind === 'create') {
-      formPage(root, {
-        title: 'Tạo tài khoản mới',
+      popForm({
+        title: 'TẠO TÀI KHOẢN', width: 1100, x: 410, y: 30,
         hint: 'Mỗi tài khoản có Yêu thích, Kênh đăng ký, Lịch sử riêng (dùng chung cho cả chế độ MUSIC, KARAOKE và YOUTUBE).' + (cloud ? ' Tên + mật khẩu dùng để đăng nhập lại ở TV khác. Mật khẩu chỉ để tránh trùng hồ sơ nên cứ đặt đơn giản.' : '') + (!PF.count() ? ' Dữ liệu đang có trên TV sẽ thuộc về tài khoản đầu tiên này (không mất gì).' : ''),
-        fields: [{ label: 'Tên tài khoản (VD: Ông Ba, Cô Lan, Phòng khách)', max: 20 }].concat(cloud ? [{ label: 'Mật khẩu (3–40 ký tự, đơn giản)', max: 40 }] : []),
+        fields: [{ label: 'Gõ tên tài khoản (VD: Ông Ba, Cô Lan, Phòng khách)', max: 20 }].concat(cloud ? [{ label: 'Gõ mật khẩu (3–40 ký tự, đơn giản)', max: 40 }] : []),
         icon: PF.count() % PF.ICONS.length, ok: 'Tạo tài khoản',
+        extra: [{ text: 'Đăng nhập', fn: function () { Ovl.close(); openAccForm('login'); } }].concat(!PF.count() ? [{ text: 'Nhập mã khôi phục', fn: function () { Ovl.close(); openAccForm('join'); } }] : []),
         onOk: function (v, ctx, done) {
           var nm = cleanName(v[0]);
           if (!nm || (cloud && !SY.validName(nm))) { toast('Hãy gõ tên tài khoản (chữ hoặc số, tối đa 20 ký tự)'); done(); return; }
@@ -828,10 +841,10 @@
         }
       });
     } else if (kind === 'login') {
-      formPage(root, {
-        title: 'Đăng nhập tài khoản',
+      popForm({
+        title: 'ĐĂNG NHẬP HỒ SƠ',
         hint: 'Gõ tên và mật khẩu đã đặt khi tạo tài khoản (ở TV này hoặc TV khác). Có mã khôi phục thì không cần tên và mật khẩu: dùng “Nhập mã khôi phục”.',
-        fields: [{ label: 'Tên tài khoản', max: 20 }, { label: 'Mật khẩu', max: 40 }], ok: 'Đăng nhập',
+        fields: [{ label: 'Tên profile', max: 20 }, { label: 'Mật khẩu', max: 40 }], ok: 'Đăng nhập',
         onOk: function (v, ctx, done) {
           if (!SY.configured()) { toast('Chưa cấu hình Supabase (file js/syncconfig.js)'); done(); return; }
           if (!SY.validName(v[0]) || !v[1]) { toast('Hãy gõ cả tên và mật khẩu'); done(); return; }
@@ -844,7 +857,7 @@
         }
       });
     } else if (kind === 'join') {
-      formPage(root, {
+      popForm({
         title: 'Nhập mã khôi phục',
         hint: 'Gõ mã khôi phục đang hiện trên TV khác (không cần dấu gạch, chữ hoa/thường đều được).',
         fields: [{ label: 'Mã khôi phục', max: 24 }], ok: 'Vào tài khoản',
@@ -860,7 +873,7 @@
         }
       });
     } else if (kind === 'recode') {
-      formPage(root, {
+      popForm({
         title: 'Tuỳ chỉnh mã khôi phục',
         hint: 'Đổi mã tự tạo thành mã dễ nhớ: 6–20 chữ hoặc số, không dấu, không được trùng người khác (VD: NHACBA2024). Dữ liệu và tài khoản chuyển sang mã mới; mã cũ và các TV khác tự chuyển theo, không mất gì.',
         fields: [{ label: 'Mã mới (hiện tại: ' + SY.prettyCode() + ')', max: 20 }], ok: 'Đổi mã',
@@ -875,7 +888,7 @@
         }
       });
     } else if (kind === 'setpass') {
-      formPage(root, {
+      popForm({
         title: 'Đổi mật khẩu', hint: 'Gõ mật khẩu mới (3–40 ký tự, đơn giản). Từ nay đăng nhập ở TV khác bằng mật khẩu mới.',
         fields: [{ label: 'Mật khẩu mới', max: 40 }], ok: 'Đổi mật khẩu',
         onOk: function (v, ctx, done) {
@@ -887,7 +900,7 @@
         }
       });
     } else if (kind === 'enable' && act) {
-      formPage(root, {
+      popForm({
         title: 'Bật đồng bộ cho “' + act.name + '”', hint: 'Đặt mật khẩu đơn giản 3–40 ký tự, dùng khi đăng nhập tài khoản này ở TV khác. Dữ liệu được lưu trên đám mây và có mã khôi phục.',
         fields: [{ label: 'Mật khẩu', max: 40 }], ok: 'Bật đồng bộ',
         onOk: function (v, ctx, done) {
@@ -900,9 +913,10 @@
         }
       });
     } else if (kind === 'edit' && act) {
-      formPage(root, {
-        title: 'Sửa tên / biểu tượng', hint: 'Đổi tên hoặc biểu tượng. Mật khẩu giữ nguyên.',
-        fields: [{ label: 'Tên tài khoản', max: 20, value: act.name }], icon: act.icon, ok: 'Lưu',
+      popForm({
+        title: 'SỬA PROFILE', width: 1100, x: 410, y: 30, hint: 'Đổi tên hoặc biểu tượng. Mật khẩu giữ nguyên.',
+        fields: [{ label: 'Gõ tên (VD: Ông Ba, Cô Lan, Phòng khách)', max: 20, value: act.name }], icon: act.icon, ok: 'Lưu',
+        extra: [{ text: 'Xoá profile này', fn: function (b) { if (!b._sure) { b._sure = true; b.textContent = 'Bấm OK lần nữa để xoá'; return; } PF.remove(act.id); toast('Đã xoá profile'); PF.reloadApp(); } }],
         onOk: function (v, ctx, done) {
           var nm = cleanName(v[0]);
           if (!nm || (cloud && !SY.validName(nm))) { toast('Hãy gõ tên tài khoản (chữ hoặc số, tối đa 20 ký tự)'); done(); return; }
@@ -918,10 +932,8 @@
           });
         }
       });
-      var delb = el('div', 'btn f', 'XOÁ PROFILE'), sure = false; delb.tabIndex = -1; root.appendChild(delb);
-      delb._act = function () { if (!sure) { sure = true; delb.textContent = 'Bấm OK lần nữa để xoá “' + act.name + '”'; return; } PF.remove(act.id); toast('Đã xoá profile'); PF.reloadApp(); };
-    } else { back(); }
-  };
+    }
+  }
 
   PAGES.account = function (root) {
     var act = PF.active(), code = SY.code(), cloud = SY.configured();
@@ -946,7 +958,7 @@
     function row(label, val, fn) {
       var r = el('div', 'srow f'); r.tabIndex = -1; r.appendChild(el('span', 'sl', label)); r.appendChild(el('span', 'sv', val || '')); r._act = fn; list.appendChild(r); return r;
     }
-    function form(kind) { return function () { go('accform', { kind: kind }); }; }
+    function form(kind) { return function () { openAccForm(kind); }; }
     if (act && code) {
       row('Đồng bộ ngay', '', function () { toast('Đang đồng bộ…'); SY.now(function (e) { toast(e ? 'Không đồng bộ được: ' + whyErr(e) : '✔ Đã đồng bộ', 3000); if (accStEl && accStEl.parentNode) accStEl.textContent = syncText(); }); });
       row('Tuỳ chỉnh mã khôi phục', 'đổi thành mã dễ nhớ', form('recode'));
@@ -1240,7 +1252,11 @@
   // ───────────── Phím toàn cục ─────────────
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode;
-    if (Ovl.isOpen()) { e.preventDefault(); Ovl.key(e); return; }
+    if (Ovl.isOpen()) {
+      var oa = document.activeElement;
+      if (oa && oa.tagName === 'INPUT' && Ovl.has(oa) && !(k === KEY.LEFT || k === KEY.RIGHT || k === KEY.UP || k === KEY.DOWN || k === KEY.BACK || k === KEY.ESC || k === KEY.CHUP || k === KEY.CHDOWN || k === 33 || k === 34 || k === KEY.RED)) return;   // đang gõ trong popup: để IME / bàn phím của TV xử lý
+      e.preventDefault(); Ovl.key(e); return;
+    }
     if (mode !== 'page') { if (Player.key(e)) { e.preventDefault(); } return; }
     var a = document.activeElement;
     if (k === KEY.CHUP || k === KEY.CHDOWN || k === KEY.RED || k === 33 || k === 34) { e.preventDefault(); if (a && a.tagName === 'INPUT') { try { a.blur(); } catch (x) {} } openQuickBar(); return; }
