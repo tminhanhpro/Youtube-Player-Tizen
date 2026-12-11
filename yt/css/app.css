@@ -129,3 +129,46 @@ html.avp,html.avp body,html.avp #player,html.avp #pbox{background:transparent!im
 .acccode{font-size:64px;font-weight:700;letter-spacing:6px;margin:6px 0;word-break:break-all}
 .accst{font-size:24px;color:#8ab4ff;margin-bottom:8px}
 .acchint{font-size:24px;line-height:1.45;color:#aaa;margin-top:10px}
+
+/* Giao dien moi: thanh tren + tab bo tron + luoi 4 cot */
+html,body{background:#121026}
+#app{flex-direction:column}
+#nav{width:1920px;height:196px;background:transparent;padding:24px 30px 0}
+#nav .top,#nav .tabs{display:flex;align-items:center}
+#nav .tabs{margin-top:20px}
+#main{flex:none;width:1920px;height:884px;padding:14px 36px 80px}
+.logo{display:flex;align-items:center;margin:0 28px 0 0;color:#fff;font-size:34px}
+.logo i{font-style:normal;background:#f5144f;border-radius:16px;padding:6px 22px;margin-right:16px}
+.logo small{display:block;font-size:19px;font-weight:400;color:#bbb}
+.navitem{margin:0 14px 0 0;padding:14px 30px;border:3px solid #34305c;border-radius:40px;background:#211e40;color:#fff;font-size:26px;font-weight:600;white-space:nowrap}
+.navitem.on{background:#f5144f;border-color:#f5144f}
+.navitem:focus{background:#f5144f;border-color:#ffd60a;transform:scale(1.05)}
+.navitem.sbox{flex:1;display:flex;justify-content:space-between;padding:10px 14px 10px 30px;border-color:#f5144f;color:#aaa;font-weight:400}
+.sbox b{color:#fff;background:#34305c;border-radius:30px;padding:2px 24px}
+.navitem.modeitem{background:#5b2ee5}
+.clock{font-size:34px;font-weight:700;margin-left:8px}
+.chip{background:#211e40;border:2px solid #34305c}
+.chip.on{background:#f5144f;border-color:#f5144f;color:#fff}
+.card{width:446px}
+.card:focus{background:#1f2a48;box-shadow:0 0 0 5px #ffd60a}
+/* Con tro giong che do MUSIC / KARAOKE: vien xanh cyan + trang phat sang */
+.f:focus{border-color:#fff!important;box-shadow:0 0 0 5px #00E5FF,0 0 0 9px rgba(255,255,255,.9),0 0 36px 14px rgba(0,229,255,.65)!important;position:relative;z-index:6}
+.navitem:focus,.chip:focus,.btn:focus{background:#29B6F6!important;color:#00131A!important}
+.sbox:focus b{color:#fff}
+.card:focus,.avcard:focus{background:#2B3A6B!important}
+.srow.f:focus,.sug:focus{background:#2B5FA8!important;color:#fff}
+
+.swrap{flex:1;min-width:0;display:flex;align-items:center;margin-right:14px;padding:4px 8px;border:3px solid #f5144f;border-radius:44px;background:#211e40}
+.swrap .navitem{margin:0 0 0 10px;padding:8px 24px}
+.swrap .navitem.sbox,.swrap .navitem.sbox.on{display:block;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;margin:0;border-color:transparent;background:transparent}
+.swrap .xoa{background:#7a1237}
+
+#nav .tabs{justify-content:space-between}
+#nav .tabs .navitem{margin:0;padding:11px 14px;font-size:22px}
+
+.logo img{width:76px;height:58px;object-fit:contain;margin-right:14px}
+#nav{height:226px}
+#main{height:854px}
+.hint{height:30px;margin-top:4px;text-align:center;font-size:20px;color:#bbb}
+#nav .tabs{margin-top:8px}
+.ptag{font-size:23px;color:#ddd;margin:0 0 14px 4px}

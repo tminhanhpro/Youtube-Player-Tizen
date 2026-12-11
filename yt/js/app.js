@@ -37,9 +37,9 @@
   var Lib = {
     _cur: null,
     resetCur: function () { Lib._cur = null; },
-    hist: function () {
+    hist: function (most) {
       var pm = posMap(), out = [];
-      K.History.all().filter(function (e) { return e.n > 0; }).sort(function (a, b) { return b.l - a.l; }).forEach(function (e) {
+      K.History.all().filter(function (e) { return e.n > 0; }).sort(function (a, b) { return most ? (b.n - a.n) || (b.l - a.l) : b.l - a.l; }).forEach(function (e) {
         var v = vidOf(e.id, e.t || ('YouTube · ' + e.id), e.c, e.d), p = pm[e.id];
         if (p) { v.pos = p.p || 0; v.len = p.l || 0; }
         v.t = e.l; out.push(v);
@@ -237,21 +237,33 @@
   var pageEl = $('page'), mainEl = $('main');
   mainEl.className = 'scroll';
 
+  var topQ = '';
+  function setQ(q) { topQ = q || ''; var e = $('topq'); if (e) e.textContent = '⌕  ' + (topQ || 'Tìm video, kênh hoặc dán link'); }
   function buildNav() {
     var nav = $('nav'); clear(nav);
-    var logo = el('div', 'logo', 'Stream Tube'); nav.appendChild(logo);
-    NAV.forEach(function (n) {
-      var b = el('div', 'navitem f'); b.tabIndex = -1; b.setAttribute('data-nav', n[0]);
-      var pfa = n[0] === 'account' ? PF.active() : null;   // nút Tài khoản hiện luôn biểu tượng + tên tài khoản đang dùng
-      b.appendChild(el('span', 'ico', pfa ? (PF.ICONS[pfa.icon] || PF.ICONS[0])[0] : n[1])); b.appendChild(el('span', 'lbl', pfa ? pfa.name : n[2]));
-      b._act = function () { stack = []; go(n[0], null, true); };
-      nav.appendChild(b);
-    });
-    var mb = el('div', 'navitem f modeitem'); mb.tabIndex = -1;
-    mb.appendChild(el('span', 'ico', '⇄')); mb.appendChild(el('span', 'lbl', 'Chế độ ▾'));
-    mb._act = function () { openModeMenu(mb); };
-    nav.appendChild(mb);
+    var top = el('div', 'top'), tabs = el('div', 'tabs'); nav.appendChild(top); nav.appendChild(el('div', 'hint', 'OK: phát video  ·  CH+ / CH−: nút nhanh  ·  BACK: quay lại')); nav.appendChild(tabs);
+    function item(box, cls, key, text, act) {
+      var b = el('div', 'navitem f ' + cls, text); b.tabIndex = -1; if (key) b.setAttribute('data-nav', key);
+      b._act = act || function () { stack = []; go(key, null, true); };
+      box.appendChild(b); return b;
+    }
+    var logo = el('div', 'logo'); var li = el('img'); li.src = '../img/logo.png'; logo.appendChild(li);
+    var name = el('div', null, 'YOUTUBE PLAYER'); name.appendChild(el('small', null, 'Chế độ YouTube')); logo.appendChild(name); top.appendChild(logo);
+    var sw = el('div', 'swrap'); top.appendChild(sw);
+    var sb = item(sw, 'sbox', 'search', '', function () { stack = []; go('search', topQ ? { q: topQ } : null, true); }); sb.id = 'topq';
+    item(sw, 'sbtn2 xoa', null, 'XOÁ', function () { setQ(''); if (curPage && curPage.name === 'search') go('search', null, true); });
+    item(sw, 'sbtn2', null, 'TÌM', sb._act);
+    setQ(topQ);
+    var mb = item(top, 'modeitem', null, '⇄  Chế độ ▾', function () { openModeMenu(mb); });
+    var pf = PF.active();
+    item(top, 'pill', 'account', pf ? (PF.ICONS[pf.icon] || PF.ICONS[0])[0] + ' ' + pf.name : '☺ Tài khoản');
+    var ck = el('div', 'clock'); ck.id = 'clock'; top.appendChild(ck); tick();
+    [['home', 'Trang chủ'], ['trend', 'Thịnh hành'], ['foryou', 'Dành cho bạn'], ['fav', 'Yêu thích'], ['music', 'Âm nhạc'], ['cartoon', 'Hoạt hình'], ['game', 'Trò chơi'],
+      ['news', 'Tin tức'], ['tech', 'Công nghệ'], ['live', 'Trực tiếp'], ['shorts', 'Shorts'], ['subs', 'Đăng ký'], ['lib', 'Thư viện'], ['settings', 'Cài đặt']
+    ].forEach(function (n) { item(tabs, 'pill', n[0], n[1]); });
   }
+  function tick() { var c = $('clock'), d = new Date(); if (c) c.textContent = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  setInterval(tick, 10000);
 
   // ───────────── Lớp phủ: menu xổ xuống (Chế độ) + bảng nút nhanh vòng tròn (phím CH+ / CH-) ─────────────
   var Ovl = (function () {
@@ -332,8 +344,10 @@
     curPage = { name: name, arg: arg };
     clear(pageEl); mainEl.scrollTop = 0;
     setNavActive(name === 'channel' || name === 'playlist' ? '' : name);
+    var T = { home: 'Trang chủ · khám phá video', trend: 'Thịnh hành', foryou: 'Dành cho bạn · theo lịch sử và kênh đăng ký', fav: 'Yêu thích · video đã lưu', music: 'Âm nhạc', cartoon: 'Hoạt hình', game: 'Trò chơi', news: 'Tin tức', tech: 'Công nghệ', live: 'Trực tiếp', lib: 'Thư viện' };
+    if (T[name]) { var tg = el('div', 'ptag', T[name]); tg.id = 'ptag'; pageEl.appendChild(tg); }
     PAGES[name](pageEl, arg);
-    setTimeout(function () { var f = focusables(pageEl)[0] || focusables($('nav'))[0]; focusEl(f); }, 60);
+    setTimeout(function () { var f = focusables(pageEl)[0] || document.querySelector('.navitem.on') || focusables($('nav'))[0]; focusEl(f); }, 60);
   }
   function back() {
     if (!stack.length) { if (curPage && curPage.name !== 'home') { go('home', null, true); return true; } return false; }
@@ -341,6 +355,16 @@
   }
 
   // ───────────── Thẻ video ─────────────
+  var META = null;
+  function infoOf(v) {
+    if (!META) { try { META = JSON.parse(localStorage.getItem('yt_meta') || '{}'); } catch (e) { META = {}; } }
+    if (v.views || v.published) {
+      META[v.id] = [v.views || '', v.published || ''];
+      var ks = Object.keys(META); if (ks.length > 500) delete META[ks[0]];
+      try { localStorage.setItem('yt_meta', JSON.stringify(META)); } catch (e1) { }
+    }
+    return META[v.id] || ['', ''];
+  }
   function card(v, queue, idx) {
     var c = el('div', 'card f'); c.tabIndex = -1;
     var th = el('div', 'th'), im = el('img'); im.src = v.thumb || YT.defaultThumb(v.id); im.onerror = function () { im.style.display = 'none'; };
@@ -351,7 +375,7 @@
     if (h && h.len > 0 && h.pos > 5) { var pr = el('i', 'prog'); pr.style.width = Math.min(100, (h.pos / h.len) * 100) + '%'; th.appendChild(pr); }
     c.appendChild(th);
     var ti = el('div', 'ti', v.title); c.appendChild(ti);
-    var meta = [v.channel, v.views, v.published].filter(Boolean).join(' • ');
+    var meta = [v.channel].concat(infoOf(v)).filter(Boolean).join(' • ');
     c.appendChild(el('div', 'mt', meta));
     if (S.dearrowTitles || S.dearrowThumbs) {
       YT.dearrow(v.id).then(function (b) {
@@ -409,6 +433,20 @@
   }
 
   // ───────────── Các trang ─────────────
+  // ───────────── Cac tab chu de ─────────────
+  function feed(first, next) { return function (root) { pagedGrid(root, first, next); }; }
+  function byId(i) { return feed(function () { return YT.explore(YT.EXPLORE[i][1]); }, YT.browseContinue); }
+  function byWord(q) { return feed(function () { return YT.search(q, 'video'); }, YT.continueSearch); }
+  PAGES.music = byId(0); PAGES.game = byId(1); PAGES.news = byId(2); PAGES.live = byId(4);
+  PAGES.trend = byWord('thịnh hành'); PAGES.cartoon = byWord('hoạt hình'); PAGES.tech = byWord('công nghệ');
+  PAGES.foryou = feed(function () { return forYou(); });
+  PAGES.fav = function (root) {
+    var list = Lib.list('fav');
+    if (!list.length) { root.appendChild(el('div', 'empty', 'Chưa có video nào.')); return; }
+    var grid = el('div', 'grid'); root.appendChild(grid);
+    list.forEach(function (v, i) { grid.appendChild(card(v, list, i)); });
+  };
+
   PAGES.home = function (root) {
     var again = Habit.again(6);
     if (again.length) {   // hàng "Tìm lại": cụm hay tìm / vừa tìm, bấm là tìm ngay, đỡ gõ phím
@@ -468,7 +506,7 @@
       if (u && u.type === 'video') { Player.open({ id: u.id, title: '', thumb: YT.defaultThumb(u.id), channel: '', duration: '', secs: 0 }); return; }
       if (u && u.type === 'channel') { go('channel', u.id); return; }
       if (u && u.type === 'playlist') { go('playlist', u.id); return; }
-      Lib.addSearch(q); clear(sug); clear(res); curPage.arg = { q: q, kind: kind };
+      Lib.addSearch(q); setQ(q); clear(sug); clear(res); curPage.arg = { q: q, kind: kind };
       pagedGrid(res, function () { return YT.search(q, kind); }, YT.continueSearch);
     }
     kinds.forEach(function (k) {
@@ -571,14 +609,15 @@
   };
 
   PAGES.lib = function (root, arg) {
-    var tabs = [['Lịch sử', 'hist'], ['Yêu thích', 'fav'], ['Xem sau', 'later']];
+    var tabs = [['Xem gần đây', 'hist'], ['Xem nhiều nhất', 'most'], ['Yêu thích', 'fav'], ['Xem sau', 'later']];
     var cur = (arg && arg.tab) || 'hist';
     var bar = el('div', 'chips'); root.appendChild(bar);
     var holder = el('div'); root.appendChild(holder);
     function show(k) {
       cur = k; clear(holder);
       Array.prototype.forEach.call(bar.children, function (c, i) { c.classList.toggle('on', tabs[i][1] === k); });
-      var list = k === 'hist' ? Lib.hist() : Lib.list(k);
+      var tg = $('ptag'); if (tg) tg.textContent = 'Thư viện · ' + { hist: 'video xem gần đây', most: 'video xem nhiều nhất', fav: 'video yêu thích', later: 'video xem sau' }[k];
+      var list = k === 'hist' || k === 'most' ? Lib.hist(k === 'most') : Lib.list(k);
       if (!list.length) { holder.appendChild(el('div', 'empty', 'Chưa có video nào.')); return; }
       var grid = el('div', 'grid'); holder.appendChild(grid);
       list.forEach(function (v, i) { grid.appendChild(card(v, list, i)); });
@@ -616,11 +655,12 @@
         });
         return;
       }
+      row('Ghi chú cập nhật', function () { return 'Khi nào cần Tizen Studio'; }, function () { window.ypBox('Ghi chú cập nhật', window.YP_NOTE); });
       row('Kiểm tra cập nhật ngay', function () { return 'Bản ' + Y.short + (Y.pending ? ' → đã tải ' + Y.pending : ''); }, function () {
         toast('Đang kiểm tra…');
         Y.check(function (e, r) {
           if (e) toast('Không kiểm tra được, hãy kiểm tra mạng');
-          else if (r.state === 'new') toast('Đã tải bản ' + r.short + '. Chọn “Khởi động lại” để dùng ngay');
+          else if (r.state === 'new') window.ypBox('Đã tải bản mới ' + r.short, 'Bấm “Khởi động lại” để áp dụng bản mới.', function () { Y.restart(); });
           else toast(r.state === 'bad' ? 'Bản mới nhất từng bị lỗi trên TV này, chờ bản sửa' : 'Đang dùng bản mới nhất');
         });
       });
@@ -1157,14 +1197,15 @@
     if (dir) {
       e.preventDefault();
       var inNav = a && a.closest && a.closest('#nav');
-      if (inNav && dir === 'right') { focusEl(focusables(pageEl)[0]); return; }
-      if (!inNav && dir === 'left') {
-        // trái hết cỡ -> sang thanh menu
-        var before = a; move(document.body, 'left');
-        if (document.activeElement === before || !pageEl.contains(document.activeElement)) { var n = document.querySelector('.navitem.on') || focusables($('nav'))[0]; focusEl(n); }
+      var before = document.activeElement;
+      if (inNav) {
+        move($('nav'), dir);
+        if (dir === 'down' && document.activeElement === before) focusEl(focusables(pageEl)[0]);
         return;
       }
-      move(inNav ? $('nav') : document.body, dir); return;
+      move(pageEl, dir);
+      if (dir === 'up' && document.activeElement === before) focusEl(document.querySelector('.navitem.on') || focusables($('nav'))[0]);
+      return;
     }
     if (k === KEY.ENTER) { if (a && a._act) { e.preventDefault(); a._act(); } return; }
     if (k === KEY.BACK || k === KEY.ESC || k === KEY.BS) {

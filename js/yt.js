@@ -35,6 +35,11 @@
       }).then(parse);
     }
     var hasRelay = !!(K.settings.relayUrl && K.settings.token);
+    if (!hasRelay && K.Relays) return K.Relays.attempt(function (base) {
+      return K.http('POST', base + '/api/yt?e=' + endpoint, { headers: { Authorization: 'Bearer streamtube-tv-builtin-token', 'Content-Type': 'application/json' }, body: bodyStr, timeout: 20000 });
+    }).then(parse).then(function (j) { K.ytDiag = ''; return j; }, function (e2) {
+      return viaDirect().then(function (j) { K.ytDiag = ''; return j; }, function (e1) { K.ytDiag = 'relay: ' + e2.message + ' | TV: ' + e1.message; throw e1; });
+    });
     if (!hasRelay) return viaDirect().then(function (j) { K.ytDiag = ''; return j; }, function (e) { K.ytDiag = 'TV: ' + e.message + ' (chua noi relay)'; throw e; });
     if (relayFirst) return viaRelay().then(function (j) { K.ytDiag = ''; return j; }, function (e2) {
       return viaDirect().then(function (j) { K.ytDiag = ''; return j; }, function (e1) { K.ytDiag = 'relay: ' + e2.message + ' | TV: ' + e1.message; throw e1; });

@@ -3062,11 +3062,12 @@
           });
           return;
         }
+        row('Ghi chú cập nhật', 'Khi nào cần Tizen Studio', function () { window.ypBox('Ghi chú cập nhật', window.YP_NOTE); });
         row('Kiểm tra cập nhật ngay', 'Bản ' + Y.short + (Y.pending ? ' → đã tải ' + Y.pending : ''), function () {
           toast('Đang kiểm tra…');
           Y.check(function (e, r) {
             if (e) toast('Không kiểm tra được, hãy kiểm tra mạng');
-            else if (r.state === 'new') toast('Đã tải bản ' + r.short + '. Chọn “Khởi động lại” để dùng ngay');
+            else if (r.state === 'new') window.ypBox('Đã tải bản mới ' + r.short, 'Bấm “Khởi động lại” để áp dụng bản mới.', function () { Y.restart(); });
             else toast(r.state === 'bad' ? 'Bản mới nhất từng bị lỗi trên TV này, chờ bản sửa' : 'Đang dùng bản mới nhất');
             redo();
           });

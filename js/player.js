@@ -73,6 +73,9 @@
         case 'ended': if (P.onEvent) P.onEvent('ended', m.key, 0, 0); break;
         case 'error':
           P.iframeCode = m.a || 0;
+          if (/^(101|150|152|153)$/.test(String(m.a)) && P.directDeadUntil && P._v && P._v[1] === m.key && P._retry !== m.key) {
+            P._retry = m.key; P.directDeadUntil = 0; P.load(P._v[0], m.key, P._v[2]); break;
+          }
           var L = P._L;
           if (L && L.took && !L.direct && L.key === m.key && !L.failed) {      // IFrame chen vao luc direct cham nhung bi loi (vd chan nhung): thu lai bang direct thay vi bo bai
             if (L.resolved) L.run(); else L.ifErrored = true;
@@ -242,6 +245,7 @@
   P.relayout = function () { P.fit(); if (P._eng && P._eng.layout) P._eng.layout(); };
 
   function loadIframe(videoId, key, startSec, why) {
+    P._v = [videoId, key, startSec];
     stopDirect(); P._eng = null; P.mode = 'iframe'; P.lastError = why || ''; P.iframeCode = 0; P.lastSt = '';
     P._ensure();
     if (P.iframe) P.iframe.style.visibility = 'visible';
