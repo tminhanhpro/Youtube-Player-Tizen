@@ -179,7 +179,9 @@ svg { display: block; fill: currentColor; }
 .plrow .ptag.saved { background: #00838F; }
 .card .heart.pl { left: auto; right: 8px; }
 #favBar { display: none; flex: 0 0 auto; flex-wrap: wrap; align-items: center; margin: 8px 4px 0 4px; }
-.fbtn { flex: 0 0 auto; height: 62px; padding: 0 34px; margin-right: 14px; border-radius: 18px; background: var(--panel2); border: 2px solid var(--border); display: flex; align-items: center; font-size: 24px; font-weight: 800; white-space: nowrap; }
+#favBtns { display: flex; flex-wrap: nowrap; flex: 1 0 100%; min-width: 0; }
+.fbtn { flex: 1 1 auto; min-width: 0; height: 62px; padding: 0 8px; margin-right: 10px; border-radius: 18px; background: var(--panel2); border: 2px solid var(--border); display: block; line-height: 58px; text-align: center; font-size: 22px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fbtn:last-child { margin-right: 0; }
 .fbtn.bc { color: #40C4FF; }
 .fbtn.bk { color: #00C853; }
 .fbtn.rs { color: #FFB300; }

@@ -167,7 +167,9 @@
     var bkb = navify(mk('div', 'fbtn bk nav', 'Sao lưu')); bkb.id = 'btnFavBackup'; on(bkb, 'click', backupFavs);
     var rsb = navify(mk('div', 'fbtn rs nav', 'Khôi phục')); rsb.id = 'btnFavRestore'; on(rsb, 'click', restoreFavs);
     var plb = navify(mk('div', 'fbtn pl nav', 'Dán link playlist')); plb.id = 'btnFavPlLink'; on(plb, 'click', openPlLinkDialog);
-    fb.appendChild(bcb); fb.appendChild(bkb); fb.appendChild(rsb); fb.appendChild(plb); fb.appendChild(mk('div', '', '')).id = 'favInfo';
+    var fbr = mk('div', '', ''); fbr.id = 'favBtns';                 // 4 nut nam tren CUNG 1 HANG NGANG (khong xuong dong du man hinh hep)
+    fbr.appendChild(bcb); fbr.appendChild(bkb); fbr.appendChild(rsb); fbr.appendChild(plb);
+    fb.appendChild(fbr); fb.appendChild(mk('div', '', '')).id = 'favInfo';
 
     /* hang tim kiem */
     var br = $('barRow'); br.innerHTML = '';
