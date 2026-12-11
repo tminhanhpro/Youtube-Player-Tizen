@@ -216,3 +216,9 @@ html,body{background:#121026}
 .ppsheet .pfgrid{display:flex;flex-wrap:wrap;margin:4px 0 6px 0}
 .ppsheet .pfcell{width:84px;height:84px;border-radius:50%;margin:6px 14px 6px 0;display:flex;align-items:center;justify-content:center;font-size:42px;border:5px solid transparent}
 .ppsheet .pfcell.sel{border-color:#fff}
+.ppsheet.cdel{border:6px solid #FF1744}
+.ppsheet .ct{font-size:48px;font-weight:800;color:#FF1744;text-align:center}
+.ppsheet .cn{font-size:32px;font-weight:700;margin-top:18px;text-align:center;overflow-wrap:anywhere}
+.ppsheet .cs{font-size:22px;color:#9A9AB0;margin-top:12px;text-align:center}
+.ppsheet.cdel .ppbtn{height:92px;font-size:38px;padding:0 56px;margin-top:26px}
+.ppsheet.center{text-align:center}

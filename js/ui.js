@@ -2735,8 +2735,7 @@
   /** Bam nut Profile: chua co profile -> popup tao; da co -> xo xuong danh sach profile + nut tao moi + Dong bo / Sua. */
   function showProfileMenu() {
     var P = K.Profiles, list = P.list(), act = P.active();
-    if (!list.length) { showProfileCreate(); return; }
-    var body = mk('div'); body.appendChild(mk('div', 'sec', 'CHỌN PROFILE'));
+    var body = mk('div'); if (list.length) body.appendChild(mk('div', 'sec', 'CHỌN PROFILE'));
     var d, focusRow = null, box = body;
     if (list.length > 6) { box = mk('div', 'scroll'); box.style.height = '390px'; box.style.padding = '4px'; body.appendChild(box); }
     list.forEach(function (p) {
@@ -2769,9 +2768,11 @@
       });
       body.appendChild(r3);
     }
-    var r2 = navify(mk('div', 'catrow', '<span class="pfem">✎</span><div class="n">Sửa tên / biểu tượng / xoá</div>'));
-    on(r2, 'click', function () { d.close(); if (act) showProfileCreate(act); });
-    body.appendChild(r2);
+    if (act) {
+      var r2 = navify(mk('div', 'catrow', '<span class="pfem">✎</span><div class="n">Sửa tên / biểu tượng / xoá</div>'));
+      on(r2, 'click', function () { d.close(); showProfileCreate(act); });
+      body.appendChild(r2);
+    }
     var r = $('btnProfile').getBoundingClientRect(), s2 = stageScale();
     var x = Math.max(0, (r.right - s2.x) / s2.s - 480), y = (r.bottom - s2.y) / s2.s + 8;
     d = sheet(body, { width: 480, drop: { x: x, y: y }, focus: focusRow || add });

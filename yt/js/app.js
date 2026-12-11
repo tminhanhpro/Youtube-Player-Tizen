@@ -338,7 +338,6 @@
   /** Bang xo xuong tai khoan: giong showProfileMenu cua che do MUSIC. */
   function openUserMenu(anchor) {
     var list = PF.list(), act = PF.active();
-    if (!list.length) { openAccForm('create'); return; }
     var r = anchor.getBoundingClientRect(), root = Ovl.open('pfovl', 0), sheet = el('div', 'pfsheet'); root.appendChild(sheet);
     sheet.style.left = Math.max(0, r.right - 480) + 'px'; sheet.style.top = (r.bottom + 8) + 'px';
     var focus = null;
@@ -347,7 +346,7 @@
       it.appendChild(el('div', 'n', name)); it._act = pick(fn); it.addEventListener('click', it._act); box.appendChild(it); return it;
     }
     function form(kind) { return function () { openAccForm(kind); }; }
-    sheet.appendChild(el('div', 'sec', 'CHỌN PROFILE'));
+    if (list.length) sheet.appendChild(el('div', 'sec', 'CHỌN PROFILE'));
     var box = el('div', list.length > 6 ? 'pflist scroll' : ''); sheet.appendChild(box);
     list.forEach(function (p) {
       var sel = !!act && p.id === act.id, ic = PF.ICONS[p.icon] || PF.ICONS[0], pi = el('span', 'pficon', ic[0]); pi.style.background = ic[1];
@@ -357,9 +356,9 @@
     var add = row(sheet, 'addcat', null, '＋  Tạo tài khoản mới', form('create'));
     row(sheet, 'catrow', el('span', 'pfem', '🔑'), 'Đăng nhập hồ sơ khác', form('login'));
     sheet.appendChild(el('div', 'sec', 'PROFILE ĐANG DÙNG'));
-    row(sheet, 'catrow', el('span', 'pfem', '☁'), 'Mã khôi phục & đồng bộ', function () { go('account'); });
+    row(sheet, 'catrow', el('span', 'pfem', '☁'), 'Mã khôi phục & đồng bộ', openSync);
     if (SY.code()) row(sheet, 'catrow', el('span', 'pfem', '🔒'), 'Đổi mật khẩu', form('setpass'));
-    row(sheet, 'catrow', el('span', 'pfem', '✎'), 'Sửa tên / biểu tượng / xoá', function () { if (act) openAccForm('edit'); });
+    if (act) row(sheet, 'catrow', el('span', 'pfem', '✎'), 'Sửa tên / biểu tượng / xoá', function () { openAccForm('edit'); });
     setTimeout(function () { focusEl(focus || add); }, 30);
   }
   function openModeMenu(anchor) {
@@ -742,7 +741,11 @@
 
   // ───────────── Tài khoản (dùng chung với chế độ MUSIC, KARAOKE): đăng nhập, mã khôi phục, đồng bộ ─────────────
   function refreshNav() { buildNav(); setNavActive(curPage ? curPage.name : ''); }
-  function toAccount() { Ovl.close(); stack = []; go('account', null, true); }
+  function toAccount() {          // đóng popup, làm mới nút tài khoản; đang ở trang Tài khoản thì vẽ lại trang (giống MUSIC: không nhảy sang trang khác)
+    Ovl.close(); refreshNav();
+    if (curPage && curPage.name === 'account') go('account', null, true);
+    else setTimeout(function () { focusEl(document.querySelector('.pfbtn')); }, 30);
+  }
   function cleanName(n) { return String(n || '').replace(/\s+/g, ' ').replace(/^ | $/g, '').substring(0, 20); }
   function whyErr(e) { return (e && e.message) || 'kiểm tra mạng'; }
   function syncText() {
@@ -807,8 +810,136 @@
       o.onOk(ins.map(function (i) { return i.value; }), ctx, function () { busy = false; });
     });
     (o.extra || []).forEach(function (x) { btn(x.text, '', x.fn); });
-    btn('Hủy', '', function () { Ovl.close(); });
+    btn('Hủy', '', function () { Ovl.close(); if (o.onCancel) o.onCancel(); });
     setTimeout(function () { focusEl(ins[0] || ok); }, 30);
+  }
+
+  /** Khung popup tự dựng (chế độ MUSIC dùng sheet()): căn giữa màn hình nếu không có pos. Trả về {sh, centre}. */
+  function popBox(width, pos, cls) {
+    var root = Ovl.open('popovl', 0), sh = el('div', 'ppsheet' + (cls ? ' ' + cls : '')); root.appendChild(sh);
+    sh.style.width = width + 'px';
+    function centre() { if (pos) { sh.style.left = pos.x + 'px'; sh.style.top = pos.y + 'px'; } else { sh.style.left = Math.round((1920 - width) / 2) + 'px'; sh.style.top = Math.max(10, Math.round((1080 - sh.offsetHeight) / 2)) + 'px'; } }
+    centre();
+    return { sh: sh, centre: centre };
+  }
+  function ppBtn(row, text, cls, fn) {
+    var b = el('div', 'ppbtn f' + (cls ? ' ' + cls : ''), text); b.tabIndex = -1; b._act = fn; b.addEventListener('click', fn); row.appendChild(b); return b;
+  }
+  /** Hỏi 1 dòng chữ (giống askText của MUSIC) */
+  function askText(title, value, hint, cb, onCancel) {
+    popForm({ title: title, hint: hint, fields: [{ label: '', value: value || '', max: 40 }], ok: 'Lưu', onCancel: onCancel,
+      onOk: function (v) { Ovl.close(); cb(v[0]); } });
+  }
+  /** Thông báo kết quả (giống notice của MUSIC): ✔ xanh / ⚠ đỏ + nút OK */
+  function noticeBox(title, msg, hint, kind, after, big) {
+    var b = popBox(1000, null, 'center'), sh = b.sh, good = kind === 'ok';
+    var h = el('div', 'pph', (good ? '✔ ' : '⚠ ') + title); h.style.color = good ? '#4CAF50' : '#FF5252'; sh.appendChild(h);
+    var m = el('div', 'ppmuted', msg); m.style.cssText = 'font-size:26px;line-height:1.4;margin-top:14px;color:#fff'; sh.appendChild(m);
+    if (big) { var bg = el('div', '', big); bg.style.cssText = 'font-size:56px;font-weight:700;letter-spacing:5px;margin:16px 0;color:#fff;word-break:break-all'; sh.appendChild(bg); }
+    if (hint) { var t = el('div', 'ppmuted', hint); t.style.cssText = 'font-size:23px;line-height:1.5;margin-top:12px'; sh.appendChild(t); }
+    var row = el('div', 'pprow'); row.style.justifyContent = 'center'; sh.appendChild(row);
+    var ok = ppBtn(row, 'OK', 'red', function () { Ovl.close(); if (after) setTimeout(after, 0); });
+    b.centre(); setTimeout(function () { focusEl(ok); }, 30);
+  }
+  /** Hỏi xác nhận viền đỏ (giống confirmRemove của MUSIC) */
+  function confirmBox(title, name, note, yes, yesLabel, onCancel) {
+    var b = popBox(900, null, 'cdel'), sh = b.sh;
+    sh.appendChild(el('div', 'ct', title)); sh.appendChild(el('div', 'cn', name)); sh.appendChild(el('div', 'cs', note));
+    var row = el('div', 'pprow'); row.style.justifyContent = 'center'; sh.appendChild(row);
+    ppBtn(row, yesLabel || 'XOÁ', 'red', function () { Ovl.close(); yes(); });
+    var keep = ppBtn(row, 'GIỮ LẠI', '', function () { Ovl.close(); if (onCancel) onCancel(); });
+    b.centre(); setTimeout(function () { focusEl(keep); }, 30);
+  }
+  function recodeWhy(e) {
+    var m = String((e && e.message) || ''), L = m.toLowerCase();
+    if (e && e.taken) return { why: 'Mã này đã có người khác đang dùng.', fix: 'Hãy chọn một mã khác, ví dụ thêm vài chữ số vào cuối (NHACBA2024 → NHACBA20241). Mã cũ của bạn vẫn dùng bình thường.' };
+    if (L.indexOf('6–20') >= 0) return { why: 'Mã chưa đúng định dạng.', fix: 'Mã phải dài từ 6 đến 20 ký tự, chỉ gồm chữ không dấu và số (không có khoảng trắng hay ký hiệu). Mã cũ của bạn vẫn dùng bình thường.' };
+    if (L.indexOf('hiện tại') >= 0) return { why: 'Mã bạn gõ trùng với mã đang dùng.', fix: 'Hãy gõ một mã khác với mã hiện tại.' };
+    if (L.indexOf('chưa bật đồng bộ') >= 0) return { why: 'Tài khoản này chưa bật đồng bộ nên chưa có mã để đổi.', fix: 'Vào Mã khôi phục & đồng bộ, bấm “Đặt mật khẩu & bật đồng bộ” trước, rồi đổi mã.' };
+    if (L.indexOf('supabase_sync') >= 0 || L.indexOf('chưa hỗ trợ') >= 0) return { why: 'Máy chủ đồng bộ chưa được cập nhật chức năng đổi mã.', fix: 'Mở Supabase → SQL Editor, dán toàn bộ file supabase_sync.sql mới trong gói app rồi bấm Run (chạy lại không mất dữ liệu). Sau đó đổi mã lại. Mã cũ của bạn vẫn dùng bình thường.' };
+    if (L.indexOf('không tìm thấy') >= 0) return { why: 'Máy chủ chưa tìm thấy mã hiện tại của bạn.', fix: 'Bấm Đồng bộ ngay một lần để đẩy dữ liệu lên máy chủ, rồi đổi mã lại. Mã cũ của bạn vẫn dùng bình thường.' };
+    if (L.indexOf('chưa thành công') >= 0) return { why: 'Máy chủ không xác nhận được mã mới nên app giữ nguyên mã cũ để bạn không bị mất đồng bộ.', fix: 'Kiểm tra mạng của TV rồi thử đổi lại. Mã cũ của bạn vẫn dùng bình thường.' };
+    if (L.indexOf('khóa supabase') >= 0) return { why: 'Khóa Supabase trong app không đúng.', fix: 'Kiểm tra url và anonKey trong js/syncconfig.js rồi đóng gói lại app.' };
+    return { why: 'Không kết nối được máy chủ đồng bộ' + (m ? ' (' + m + ')' : '') + '.', fix: 'Kiểm tra TV có đang kết nối mạng không, đợi vài giây rồi thử lại. Mã cũ của bạn vẫn dùng bình thường.' };
+  }
+  function enableCloudFor(pf) {
+    askText('Đặt mật khẩu cho “' + pf.name + '”', '', 'Mật khẩu đơn giản 3–40 ký tự, dùng khi đăng nhập hồ sơ này ở TV khác.', function (pass) {
+      toast('Đang bật đồng bộ…');
+      SY.registerAccount(pf.name, pass, function (e, code) {
+        if (e) { toast('Không bật được: ' + whyErr(e)); openSync(); return; }
+        if (!code) { toast('Tên “' + pf.name + '” đã có người dùng. Hãy đổi tên profile (Sửa) hoặc Đăng nhập nếu đó là hồ sơ của bạn'); openSync(); return; }
+        SY.join(code, function (e2) { toast(e2 ? 'Không đồng bộ được: ' + whyErr(e2) : '✔ Đã bật đồng bộ'); openSync(); });
+      });
+    });
+  }
+
+  /** Popup MÃ KHÔI PHỤC · TÊN (y hệt showSync của chế độ MUSIC, KARAOKE) */
+  function openSync() {
+    var pf = PF.active();
+    if (!SY.configured()) { toast('Chưa cấu hình Supabase: điền url và anonKey trong file js/syncconfig.js rồi đóng gói lại app'); return; }
+    if (!pf) { openAccForm('create'); return; }
+    var b = popBox(1100), sh = b.sh;
+    sh.appendChild(el('div', 'pph', 'MÃ KHÔI PHỤC · ' + pf.name.toUpperCase()));
+    var info = el('div', 'ppmuted'); info.style.cssText = 'font-size:22px;line-height:1.5;margin-bottom:10px'; sh.appendChild(info);
+    var codeBox = el('div'); codeBox.style.cssText = 'font-size:64px;font-weight:700;letter-spacing:6px;text-align:center;margin:14px 0;color:#fff;word-break:break-all'; sh.appendChild(codeBox);
+    var st = el('div', 'ppmuted'); st.style.cssText = 'font-size:21px;text-align:center;margin-bottom:8px'; sh.appendChild(st);
+    var row = el('div', 'pprow'); sh.appendChild(row);
+    function stText() {
+      if (!SY.code()) { st.textContent = ''; return; }
+      st.textContent = SY.err ? '⚠ Chưa đồng bộ được (' + SY.err + ') — kiểm tra mạng / máy chủ' : SY.last ? '✔ Đã đồng bộ lúc ' + new Date(SY.last).toLocaleTimeString() : 'Đang đồng bộ…';
+    }
+    function build() {
+      clear(row);
+      var has = !!SY.code(), first;
+      codeBox.textContent = has ? SY.prettyCode() : '';
+      codeBox.style.fontSize = (has && SY.code().length > 10) ? '44px' : '64px';
+      codeBox.style.display = has ? '' : 'none';
+      info.innerHTML = has
+        ? 'Trên TV khác: bấm nút <b>tên tài khoản</b> (góc trên bên phải) → <b>Nhập mã khôi phục</b> và gõ mã này là tự vào đúng hồ sơ, không cần tên và mật khẩu. Hoặc <b>Đăng nhập</b> bằng tên + mật khẩu. Yêu thích, kênh đăng ký, danh sách phát, lịch sử và mục Đã phát giống nhau trên mọi TV. Tự động đồng bộ mỗi ' + SY.everyText() + ' (chỉnh trong Cài đặt). Bấm <b>Tùy chỉnh mã</b> để đổi sang mã dễ nhớ.'
+        : 'Profile này chưa bật đồng bộ. Đặt mật khẩu để bật: dữ liệu được lưu trên đám mây và đăng nhập lại được ở TV khác.';
+      stText();
+      if (!has) {
+        first = ppBtn(row, 'Đặt mật khẩu & bật đồng bộ', 'red', function () { Ovl.close(); enableCloudFor(pf); });
+        ppBtn(row, 'Nhập mã khôi phục', '', function () { Ovl.close(); openAccForm('join'); });
+      } else {
+        first = ppBtn(row, 'Đồng bộ ngay', 'red', function () {
+          st.textContent = 'Đang đồng bộ…';
+          SY.now(function (e, r) { if (e && e.message !== 'busy') toast('Chưa đồng bộ được: ' + (e.message || 'lỗi mạng')); else toast(r && r.pulled ? 'Đã cập nhật dữ liệu từ TV khác' : 'Đã đồng bộ'); stText(); });
+        });
+        ppBtn(row, 'Tùy chỉnh mã', '', function () {
+          Ovl.close();
+          askText('Tùy chỉnh mã khôi phục', SY.code(), 'Đặt mã dễ nhớ: 6–20 ký tự chữ hoặc số, không dấu (VD: NHACBA2024). Mã mới thay hẳn mã cũ: dữ liệu giữ nguyên, các TV đang dùng mã cũ sẽ tự chuyển theo.', function (v) {
+            toast('Đang đổi mã…');
+            var typed = String(v || '').replace(/\s+/g, '').toUpperCase();
+            SY.recode(v, function (e) {
+              if (e) { var x = recodeWhy(e); noticeBox('KHÔNG ĐỔI ĐƯỢC MÃ', x.why, x.fix, 'bad', openSync); return; }
+              var nc = SY.code(), cut = typed && typed !== nc;
+              noticeBox('ĐỔI MÃ THÀNH CÔNG', 'Mã khôi phục mới của bạn là:', 'Dùng mã mới này để nhập trên TV khác. Dữ liệu vẫn giữ nguyên; TV nào còn dùng mã cũ sẽ tự chuyển sang mã mới ở lần đồng bộ kế tiếp.' +
+                (cut ? ' Lưu ý: chữ có dấu và ký hiệu đã được bỏ đi, chỉ giữ chữ không dấu và số.' : ''), 'ok', openSync, SY.prettyCode());
+            });
+          }, function () { openSync(); });
+        });
+        ppBtn(row, 'Nhập mã khác', '', function () { Ovl.close(); openAccForm('join'); });
+        ppBtn(row, 'Tắt đồng bộ', '', function () {
+          Ovl.close();
+          confirmBox('TẮT ĐỒNG BỘ?', SY.prettyCode(), 'TV này ngừng đồng bộ profile này. Dữ liệu trên TV vẫn giữ nguyên; hồ sơ trên đám mây không bị xoá, nhập lại mã hoặc đăng nhập bất cứ lúc nào để tiếp tục.',
+            function () { SY.off(); toast('Đã tắt đồng bộ'); }, 'TẮT');
+        });
+      }
+      ppBtn(row, 'Đóng', '', function () { Ovl.close(); });
+      b.centre();
+      return first;
+    }
+    var f = build();
+    var prevSt = SY.onStatus, prevCode = SY.onCode;
+    SY.onStatus = function () { if (sh.parentNode) stText(); if (prevSt) prevSt(); };
+    SY.onCode = function (nc) {
+      if (!sh.parentNode) { if (prevCode) prevCode(nc); return; }
+      codeBox.textContent = SY.prettyCode(); codeBox.style.fontSize = SY.code().length > 10 ? '44px' : '64px';
+      toast('Mã khôi phục đã được đổi sang ' + SY.prettyCode());
+    };
+    setTimeout(function () { focusEl(f); }, 30);
+    if (SY.code()) SY.now(function () { });          // mở popup là kiểm tra ngay xem mã có bị đổi ở TV khác không
   }
 
   function openAccForm(kind) {
@@ -860,7 +991,7 @@
       popForm({
         title: 'Nhập mã khôi phục',
         hint: 'Gõ mã khôi phục đang hiện trên TV khác (không cần dấu gạch, chữ hoa/thường đều được).',
-        fields: [{ label: 'Mã khôi phục', max: 24 }], ok: 'Vào tài khoản',
+        fields: [{ label: '', max: 24 }], ok: 'Lưu',
         onOk: function (v, ctx, done) {
           if (!SY.configured()) { toast('Chưa cấu hình Supabase (file js/syncconfig.js)'); done(); return; }
           if (!SY.validCode(v[0])) { toast('Mã gồm 6–20 ký tự chữ hoặc số, kiểm tra lại'); done(); return; }
