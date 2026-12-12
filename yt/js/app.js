@@ -681,6 +681,8 @@
   PAGES.settings = function (root) {
     root.appendChild(el('h1', 'ptitle', 'Cài đặt'));
     var list = el('div', 'slist'); root.appendChild(list);
+    var gr = el('div', 'srow f guidebtn'); gr.tabIndex = -1; gr.appendChild(el('span', 'sl', 'Hướng Dẫn Sử Dụng')); gr.appendChild(el('span', 'sv', 'MUSIC · KARAOKE · YOUTUBE'));
+    gr._act = function () { showGuide(2); }; list.appendChild(gr);                       // nut xanh la tren cung
     function row(label, val, act) {
       var r = el('div', 'srow f'); r.tabIndex = -1; r.appendChild(el('span', 'sl', label)); var v = el('span', 'sv', val()); r.appendChild(v);
       r._act = function () { act(); saveS(); v.textContent = val(); }; list.appendChild(r);
@@ -824,6 +826,33 @@
   }
   function ppBtn(row, text, cls, fn) {
     var b = el('div', 'ppbtn f' + (cls ? ' ' + cls : ''), text); b.tabIndex = -1; b._act = fn; b.addEventListener('click', fn); row.appendChild(b); return b;
+  }
+  /** Hướng Dẫn Sử Dụng (nội dung ở js/guide.js, dùng chung với MUSIC): 3 tab, mỗi mục là 1 dòng, lên / xuống để cuộn. */
+  function showGuide(startTab) {
+    var G = window.K && K.GUIDE || [];
+    var b = popBox(1500, { x: 210, y: 20 }, 'gsheet'), sh = b.sh;
+    sh.appendChild(el('div', 'pph', 'Hướng Dẫn Sử Dụng'));
+    var bar = el('div', 'pprow gtabs'); sh.appendChild(bar);
+    var intro = el('div', 'ppmuted gintro'); sh.appendChild(intro);
+    var sc = el('div', 'scroll gscroll'); sh.appendChild(sc);
+    var tabs = [];
+    function render(i) {
+      tabs.forEach(function (t, j) { t.classList.toggle('on', j === i); });
+      intro.textContent = G[i] ? G[i].intro : '';
+      clear(sc); sc.scrollTop = 0;
+      ((G[i] && G[i].blocks) || []).forEach(function (blk) {
+        sc.appendChild(el('div', 'ghead' + (blk.steps ? ' gk' : ''), blk.h));
+        function line(cls, html) { var r = el('div', 'grow f ' + cls); r.tabIndex = -1; r.innerHTML = html; r._act = function () {}; sc.appendChild(r); }
+        function esc2(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+        var anyIc = K.guideIcons && (blk.rows || []).some(function (r) { return !!K.guideIcons(G[i].id, r[0]); });
+        (blk.rows || []).forEach(function (r) { var ic = (K.guideIcons ? K.guideIcons(G[i].id, r[0]) : '') || (anyIc ? '<span class="gicos"></span>' : ''); line(ic ? 'hasic' : '', ic + '<div class="gtx"><b>' + esc2(r[0]) + '</b><span>' + esc2(r[1]) + '</span></div>'); });
+        (blk.steps || []).forEach(function (t, n) { line('gstep', '<i>' + (n + 1) + '</i><span>' + esc2(t) + '</span>'); });
+      });
+    }
+    G.forEach(function (g, i) { tabs.push(ppBtn(bar, g.title, '', function () { render(i); })); });
+    ppBtn(bar, 'ĐÓNG', 'red', function () { Ovl.close(); });
+    render(startTab || 0);
+    setTimeout(function () { focusEl(tabs[startTab || 0]); }, 30);
   }
   /** Hỏi 1 dòng chữ (giống askText của MUSIC) */
   function askText(title, value, hint, cb, onCancel) {

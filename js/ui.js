@@ -3079,6 +3079,9 @@
 
   function showSettings(keepIdx) {
     var body = mk('div'); body.appendChild(mk('h2', '', 'Cài đặt SPLAYER'));
+    var gb = navify(mk('div', 'setrow guidebtn', '<span>Hướng Dẫn Sử Dụng</span><span class="v">MUSIC · KARAOKE · YOUTUBE</span>'));   // nut xanh la tren cung (nam ngoai danh sach de khong lech so thu tu dong)
+    on(gb, 'click', function () { d.close(); showGuide(0, true); });
+    body.appendChild(gb);
     var list = mk('div', 'setlist'); body.appendChild(list);
     var d = null;
     function row(label, val, fn) {
@@ -3180,6 +3183,31 @@
     }
     build();
     d = sheet(body, { width: 1480, focus: keepIdx != null ? list.querySelectorAll('.setrow')[keepIdx] : null });
+  }
+
+  /* ---- Huong Dan Su Dung (noi dung o js/guide.js): 3 tab MUSIC / KARAOKE / YOUTUBE; moi muc la 1 dong, cuon bang mui ten len / xuong ---- */
+  function showGuide(startTab, backToSettings) {
+    var G = K.GUIDE || [];
+    var body = mk('div'); body.appendChild(mk('h2', '', 'Hướng Dẫn Sử Dụng'));
+    var bar = mk('div', 'row2 gtabs'); body.appendChild(bar);
+    var intro = mk('div', 'muted gintro'); body.appendChild(intro);
+    var sc = mk('div', 'scroll gscroll'); body.appendChild(sc);
+    var d, tabs = [];
+    function render(i) {
+      tabs.forEach(function (t, j) { t.classList.toggle('on', j === i); });
+      intro.textContent = G[i] ? G[i].intro : '';
+      sc.innerHTML = ''; sc.scrollTop = 0;
+      ((G[i] && G[i].blocks) || []).forEach(function (b) {
+        sc.appendChild(mk('div', 'ghead' + (b.steps ? ' gk' : ''), esc(b.h)));
+        var anyIc = (b.rows || []).some(function (r) { return !!K.guideIcons(G[i].id, r[0]); });
+        (b.rows || []).forEach(function (r) { var ic = K.guideIcons(G[i].id, r[0]) || (anyIc ? '<span class="gicos"></span>' : ''); sc.appendChild(navify(mk('div', 'grow' + (ic ? ' hasic' : ''), ic + '<div class="gtx"><b>' + esc(r[0]) + '</b><span>' + esc(r[1]) + '</span></div>'))); });
+        (b.steps || []).forEach(function (t, n) { sc.appendChild(navify(mk('div', 'grow gstep', '<i>' + (n + 1) + '</i><span>' + esc(t) + '</span>'))); });
+      });
+    }
+    G.forEach(function (g, i) { tabs.push(sbtn(g.title, '', function () { render(i); })); bar.appendChild(tabs[i]); });
+    bar.appendChild(sbtn('ĐÓNG', 'red', function () { d.close(); }));
+    render(startTab || 0);
+    d = sheet(body, { width: 1500, focus: tabs[startTab || 0], onClose: function () { if (backToSettings) setTimeout(function () { showSettings(0); }, 0); } });
   }
 
   function confirmExit() {
