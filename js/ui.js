@@ -131,7 +131,7 @@
     var logo = navify(mk('div', 'logo', '<img src="img/logo.png" alt="">')); logo.id = 'btnLogo';
     on(logo, 'click', goHomeScreen);
     tb.appendChild(logo);
-    tb.appendChild(mk('div', 'title-col', '<div class="t1">YOUTUBE PLAYER</div><div class="t2">Điều khiển bằng điện thoại</div>'));
+    tb.appendChild(mk('div', 'title-col', '<div class="t1">YOUTUBE PLAYER</div>'));
     var brEl = mk('div'); brEl.id = 'barRow'; tb.appendChild(brEl);      // thanh tim kiem (ban phim ... Karaoke) nam tren cung, giua tieu de va chip mang
     tb.appendChild(mk('div', 'chip-net', I('wifi') + '<span id="netText"></span>'));
     var pfb = navify(mk('div', 'pfbtn', '')); pfb.id = 'btnProfile'; on(pfb, 'click', showProfileMenu); tb.appendChild(pfb);    // nut Profile nam ngay ben phai nut wifi

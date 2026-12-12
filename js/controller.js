@@ -647,6 +647,23 @@
     K.store.set('queue', arr);
   }
 
+  /** Doi che do (MUSIC <-> YOUTUBE) tai lai ca trang: nho bai dang hat + vi tri de lan vao lai tiep tuc dung bai do, khong sang bai moi. */
+  C.saveResume = function () {
+    if (!current) { K.store.remove('resume'); return; }
+    persist();
+    K.store.set('resume', { item: current.toJson(), pos: iframePos || 0, paused: !!userPaused, t: Date.now() });
+  };
+  function takeResume() {
+    var r = K.store.get('resume', null);
+    K.store.remove('resume');
+    if (!r || !r.item || !K.ID_RE.test(r.item.videoId || '') || !r.t || Date.now() - r.t > 30 * 60 * 1000) return null;
+    var o = r.item;
+    var it = new QueueItem({ itemId: o.itemId, videoId: o.videoId, title: o.title, channel: o.channel, durationSec: o.durationSec,
+      addedBy: o.addedBy, addedAt: o.addedAtEpochMs, source: o.source });
+    if (queue.length && queue[0].itemId === it.itemId) queue.shift();        // bai dang hat da duoc luu o dau hang doi: bo ra de khong phat lai lan nua
+    return { item: it, pos: Math.max(0, Number(r.pos) || 0), paused: !!r.paused };
+  }
+
   function restore() {
     if (!S.restoreQueue) return;
     var arr = K.store.get('queue', []);
@@ -674,6 +691,11 @@
       if (document.hidden) C.tvBackground(); else C.tvForeground();
     });
     applyPlayerVolume();
-    startNext();
+    var rs = takeResume();
+    if (rs) {
+      playItem(rs.item, rs.pos > 3000 ? rs.pos : 0);                         // tiep tuc dung bai dang hat tai vi tri cu
+      if (rs.paused) { userPaused = true; }
+      queueVersion++; persist();
+    } else startNext();
   };
 })();
