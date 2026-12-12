@@ -38,10 +38,12 @@ svg { display: block; fill: currentColor; }
 
 /* ---------------------------------------------------------------- thanh tren */
 #topbar { height: 76px; display: flex; align-items: center; flex: 0 0 76px; }
-.logo { width: 100px; height: 72px; border-radius: 16px; border: 3px solid transparent; padding: 4px; display: flex; align-items: center; justify-content: center; }
-.logo img { max-width: 100%; max-height: 100%; }
-.title-col { margin-left: 14px; flex-shrink: 0; white-space: nowrap; }
-.title-col .appname { display: block; height: 50px; width: auto; }
+.logo { width: auto; height: 76px; border-radius: 16px; border: 3px solid transparent; padding: 0; display: flex; align-items: center; justify-content: center; }
+.logo img { height: 78px; width: auto; margin: 0; display: block; }
+.logo { position: relative; top: 2px; }
+.title-col { margin-left: 5px; flex-shrink: 0; white-space: nowrap; }
+.title-col { position: relative; top: 2px; }
+.title-col .appname { display: block; width: 245px; height: auto; }
 .title-col .t1 { font-size: 30px; font-weight: 700; line-height: 36px; white-space: nowrap; }
 .title-col .t2 { font-size: 16px; color: var(--muted); white-space: nowrap; }
 .tag { margin-left: 14px; background: var(--red); color: #fff; font-size: 18px; font-weight: 700; padding: 4px 12px; border-radius: 8px; }
@@ -435,7 +437,7 @@ body.noq #queuePanel { display: none; }
 
 /* ===== v35: thanh tim kiem len thanh tren · dong trang thai duoi thanh tim kiem · 2 hang nut duoi thanh am luong ===== */
 #topbar #barRow { flex: 1 1 auto; min-width: 0; height: 68px; margin: 0 24px 0 28px; }
-#center > #status { flex: 0 0 28px; height: 28px; line-height: 28px; margin: 2px 6px 6px 14px; font-size: 21px; color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#center > #status { flex: 0 0 28px; height: 28px; line-height: 28px; margin: -8px 6px 19px 84px; font-size: 21px; color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .brow { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; padding: 0 2px; }
 .brow + .brow { margin-top: 12px; }
 .circle-btn.big { width: 64px; height: 64px; border-radius: 32px; flex: 0 0 64px; }

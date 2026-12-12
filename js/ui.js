@@ -390,7 +390,7 @@
     else if (u.state === 'RESOLVING' && !inSession) msg = 'Đang tải bài hát…';
     var idle = $('vidIdle');
     idle.textContent = msg || '';
-    if (msg || u.state === 'IDLE') idle.classList.add('show'); else idle.classList.remove('show');
+    if (msg || (u.state !== 'PLAYING' && u.state !== 'PAUSED')) idle.classList.add('show'); else idle.classList.remove('show');   // chua phat / dang chuyen bai: hien wallpaper thay man hinh den
     $('nowBadge').textContent = u.state === 'PAUSED' ? 'ĐANG TẠM DỪNG' : 'ĐANG PHÁT';
     var pb = $('btnPlay');
     pb.innerHTML = I(u.state === 'PAUSED' ? 'play' : 'pause');
