@@ -279,8 +279,8 @@
       b._act = act || function () { stack = []; go(key, null, true); };
       box.appendChild(b); return b;
     }
-    var logo = el('div', 'logo'); var li = el('img'); li.src = '../img/logo.png'; logo.appendChild(li);
-    var name = el('div', null); var ni = el('img', 'nm'); ni.src = '../img/name.png'; name.appendChild(ni); name.appendChild(el('small', null, 'Chế độ YouTube')); logo.appendChild(name); top.appendChild(logo);
+    var logo = el('div', 'logo'); var li = el('img'); li.src = (window.K && K.BRAND && K.BRAND.logo) || '../img/logo.png'; logo.appendChild(li);
+    var name = el('div', null); var ni = el('img', 'nm'); ni.src = (window.K && K.BRAND && K.BRAND.name) || '../img/name.png'; name.appendChild(ni); name.appendChild(el('small', null, 'Chế độ YouTube')); logo.appendChild(name); top.appendChild(logo);
     var sw = el('div', 'swrap'); top.appendChild(sw);
     var sb = item(sw, 'sbox', 'search', '', typeQ); sb.id = 'topq';
     var qin = el('input'); qin.id = 'qin'; qin.type = 'text'; qin.tabIndex = -1; qin.placeholder = '⌕  Tìm video, kênh hoặc dán link'; sb.appendChild(qin);

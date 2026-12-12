@@ -128,10 +128,10 @@
   function buildStatic() {
     var tb = $('topbar');
     tb.innerHTML = '';
-    var logo = navify(mk('div', 'logo', '<img src="img/logo.png" alt="">')); logo.id = 'btnLogo';
+    var logo = navify(mk('div', 'logo', '<img src="' + ((K.BRAND && K.BRAND.logo) || 'img/logo.png') + '" alt="">')); logo.id = 'btnLogo';
     on(logo, 'click', goHomeScreen);
     tb.appendChild(logo);
-    tb.appendChild(mk('div', 'title-col', '<img class="appname" src="img/name.png" alt="SPLAYER">'));
+    tb.appendChild(mk('div', 'title-col', '<img class="appname" src="' + ((K.BRAND && K.BRAND.name) || 'img/name.png') + '" alt="SPLAYER">'));
     var brEl = mk('div'); brEl.id = 'barRow'; tb.appendChild(brEl);      // thanh tim kiem (ban phim ... Karaoke) nam tren cung, giua tieu de va chip mang
     tb.appendChild(mk('div', 'chip-net', I('wifi') + '<span id="netText"></span>'));
     var pfb = navify(mk('div', 'pfbtn', '')); pfb.id = 'btnProfile'; on(pfb, 'click', showProfileMenu); tb.appendChild(pfb);    // nut Profile nam ngay ben phai nut wifi
