@@ -167,6 +167,7 @@ html,body{background:#121026}
 #nav .tabs .navitem{margin:0;padding:11px 14px;font-size:22px}
 
 .logo img{width:76px;height:58px;object-fit:contain;margin-right:14px}
+.logo img.nm{width:auto;height:40px;margin:0 0 2px 0;display:block}
 #nav{height:226px}
 #main{height:854px}
 .hint{height:30px;margin-top:4px;text-align:center;font-size:20px;color:#bbb}

@@ -38,9 +38,10 @@ svg { display: block; fill: currentColor; }
 
 /* ---------------------------------------------------------------- thanh tren */
 #topbar { height: 76px; display: flex; align-items: center; flex: 0 0 76px; }
-.logo { width: 80px; height: 62px; border-radius: 16px; border: 3px solid transparent; padding: 4px; display: flex; align-items: center; justify-content: center; }
+.logo { width: 84px; height: 68px; border-radius: 16px; border: 3px solid transparent; padding: 4px; display: flex; align-items: center; justify-content: center; }
 .logo img { max-width: 100%; max-height: 100%; }
 .title-col { margin-left: 14px; flex-shrink: 0; white-space: nowrap; }
+.title-col .appname { display: block; height: 44px; width: auto; }
 .title-col .t1 { font-size: 30px; font-weight: 700; line-height: 36px; white-space: nowrap; }
 .title-col .t2 { font-size: 16px; color: var(--muted); white-space: nowrap; }
 .tag { margin-left: 14px; background: var(--red); color: #fff; font-size: 18px; font-weight: 700; padding: 4px 12px; border-radius: 8px; }
@@ -239,9 +240,10 @@ svg { display: block; fill: currentColor; }
 #videoBox { position: absolute; left: 0; top: 0; width: 0; height: 0; background: #000; overflow: hidden; z-index: 5; }
 #videoBox.full { z-index: 8; }
 #videoBox.avp { background: transparent; }
-#vidIdle { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: #000; color: var(--muted); font-size: 22px; font-weight: 700; display: none; align-items: center; justify-content: center; text-align: center; padding: 0 20px; white-space: pre-line; }
+#vidIdle { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: #000 url(../img/wallpaper.jpg) center / cover no-repeat; color: var(--muted); font-size: 22px; font-weight: 700; display: none; align-items: center; justify-content: center; text-align: center; padding: 0 20px; white-space: pre-line; }
 #vidIdle.show { display: flex; }
-#vidIdle { color: #9A9AB0; }
+#vidIdle { color: #fff; align-items: flex-end; padding-bottom: 14px; text-shadow: 0 2px 6px #000, 0 0 12px #000; padding: 0 0 0 0; }
+#vidIdle:not(:empty) { background-image: linear-gradient(transparent 55%, rgba(0,0,0,.75) 100%), url(../img/wallpaper.jpg); background-size: cover; background-position: center; padding-bottom: 12px; }
 .vtag { position: absolute; top: 12px; font-size: 16px; font-weight: 700; color: #fff; padding: 3px 10px; border-radius: 8px; }
 #resTag { left: 12px; background: rgba(0,0,0,.6); }
 #nowBadge { right: 12px; background: var(--red); }

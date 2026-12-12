@@ -131,7 +131,7 @@
     var logo = navify(mk('div', 'logo', '<img src="img/logo.png" alt="">')); logo.id = 'btnLogo';
     on(logo, 'click', goHomeScreen);
     tb.appendChild(logo);
-    tb.appendChild(mk('div', 'title-col', '<div class="t1">YOUTUBE PLAYER</div>'));
+    tb.appendChild(mk('div', 'title-col', '<img class="appname" src="img/name.png" alt="SPLAYER">'));
     var brEl = mk('div'); brEl.id = 'barRow'; tb.appendChild(brEl);      // thanh tim kiem (ban phim ... Karaoke) nam tren cung, giua tieu de va chip mang
     tb.appendChild(mk('div', 'chip-net', I('wifi') + '<span id="netText"></span>'));
     var pfb = navify(mk('div', 'pfbtn', '')); pfb.id = 'btnProfile'; on(pfb, 'click', showProfileMenu); tb.appendChild(pfb);    // nut Profile nam ngay ben phai nut wifi
@@ -386,11 +386,11 @@
     if (u.message === 'net') msg = 'Mất kết nối mạng, đang thử lại…';
     else if (playerFail && !playing) msg = 'Không tải được trang phát YouTube.\nKiểm tra mạng hoặc Cài đặt → Trang phát.';
     else if (u.state === 'ERROR') { msg = 'Không phát được bài này, đang chuyển bài…'; try { var dg = K.player.diag(); if (dg) msg += '\n' + dg; } catch (e) { } }
-    else if (u.state === 'IDLE') msg = 'Chưa phát bài nào\nChọn bài ở danh sách hoặc dùng điện thoại';
+    else if (u.state === 'IDLE') msg = '';                                  // nen cho mac dinh (hinh wallpaper), khong de chu de len logo
     else if (u.state === 'RESOLVING' && !inSession) msg = 'Đang tải bài hát…';
     var idle = $('vidIdle');
     idle.textContent = msg || '';
-    if (msg) idle.classList.add('show'); else idle.classList.remove('show');
+    if (msg || u.state === 'IDLE') idle.classList.add('show'); else idle.classList.remove('show');
     $('nowBadge').textContent = u.state === 'PAUSED' ? 'ĐANG TẠM DỪNG' : 'ĐANG PHÁT';
     var pb = $('btnPlay');
     pb.innerHTML = I(u.state === 'PAUSED' ? 'play' : 'pause');
