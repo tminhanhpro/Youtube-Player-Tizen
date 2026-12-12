@@ -94,7 +94,7 @@
     exitOpen = true;
     redBox({
       title: 'THOÁT ỨNG DỤNG?',
-      msg: 'Bạn muốn ở lại hay đóng Youtube Player?',
+      msg: 'Bạn muốn ở lại hay đóng SPLAYER?',
       left: ['Ở LẠI', function () { }], right: ['ĐÓNG', function () {
         try { if (window.tizen && tizen.application) tizen.application.getCurrentApplication().exit(); else window.close(); } catch (e) { }
       }],
