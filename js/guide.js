@@ -291,8 +291,8 @@
         {
           h: 'KHI ĐANG XEM VIDEO', rows: [
             ['Trái / Phải', 'Tua lùi / tới 10 giây (giữ phím = 30 giây).'],
-            ['Lên', 'Hiện thanh nút điều khiển. (Trong Shorts: video trước.)'],
-            ['Xuống', 'Mở bảng thông tin video. (Trong Shorts: video kế.)'],
+            ['Lên', 'Hiện thanh và vào hàng nút dưới thanh thời gian; bấm Lên lần nữa để thoát khỏi hàng nút. (Trong Shorts: video trước.)'],
+            ['Xuống', 'Hiện thanh và vào hàng nút dưới thanh thời gian (Chất lượng, Tốc độ, Thông tin…): Trái / Phải chọn nút, OK để mở. Bấm Xuống khi đang ở hàng nút để mở bảng thông tin. (Trong Shorts: video kế.)'],
             ['OK', 'Tạm dừng / phát tiếp.'],
             ['CH+ / CH−', 'Video kế / video trước.'],
             ['Phím Xanh lá / Vàng / Xanh dương', 'Tốc độ phát / Chất lượng / Thông tin.'],

@@ -1243,7 +1243,8 @@
 
     function osdShow(keep) {
       osd.className = ''; clearTimeout(osdT);
-      if (!keep && !v.paused) osdT = setTimeout(function () { if (mode === 'player') osd.className = 'hidden'; }, 4000);
+      var onBtn = document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('obtn');   // đang chọn nút dưới thanh thời gian: không tự ẩn
+      if (!keep && !onBtn && !v.paused) osdT = setTimeout(function () { if (mode === 'player') osd.className = 'hidden'; }, 4000);
     }
     function toggle() { if (v.paused) v.play(); else v.pause(); osdShow(); }
     function seekBy(sec) {
@@ -1440,15 +1441,17 @@
           if (inOsd) { document.activeElement._act(); return true; }
           toggle(); return true;
         case KEY.LEFT: case KEY.RIGHT:
-          if (inOsd) { move(osd, k === KEY.LEFT ? 'left' : 'right'); osdShow(); return true; }
+          if (inOsd) { move(osd, k === KEY.LEFT ? 'left' : 'right'); osdShow(true); return true; }
           seekBy((k === KEY.LEFT ? -1 : 1) * (e.repeat ? 30 : 10)); return true;
         case KEY.UP:
           if (st && st.shorts) { prev(); return true; }
-          osdShow(true); if (!inOsd) focusEl(focusables(osd)[2]); return true;
+          if (inOsd) { try { document.activeElement.blur(); } catch (x) {} osdShow(); return true; }   // LÊN lần nữa: thoát khỏi hàng nút, về tua video
+          osdShow(true); focusEl(focusables(osd)[2]); return true;
         case KEY.DOWN:
           if (st && st.shorts) { next(); return true; }
-          if (inOsd) { try { document.activeElement.blur(); } catch (x) {} osdShow(); return true; }
-          infoPanel(); return true;
+          if (inOsd) { infoPanel(); return true; }
+          if (osd.classList.contains('hidden')) { osdShow(true); focusEl(focusables(osd)[2]); return true; }   // XUỐNG: hiện thanh và vào hàng nút (Chất lượng, Tốc độ, Thông tin…)
+          osdShow(true); focusEl(focusables(osd)[2]); return true;
       }
       return false;
     }
@@ -1514,7 +1517,7 @@
   K.ytLib = Lib;
   buildNav();
   var afterReload = false; try { afterReload = PF.takeFocusFlag(); } catch (e1) { }
-  go(afterReload ? 'account' : 'home', null, true);
+  go(afterReload ? 'account' : 'trend', null, true);   // mở chế độ YouTube: mặc định chip Thịnh hành
   try { PF.runPending(function (m) { toast(m, 4000); refreshNav(); }); } catch (e2) { }   // vừa đổi tài khoản / nhập mã xong -> làm nốt việc nhập mã đang chờ
   try { SY.start(); } catch (e3) { }
 })();
