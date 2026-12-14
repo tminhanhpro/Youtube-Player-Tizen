@@ -49,6 +49,7 @@
   var favVersion = 0;
   var karaoke = false;
   var repeatMode = 0;
+  var shuffleOn = false, shufflePick = null;       // Ngau nhien: bai ke tiep la 1 bai BAT KY trong hang doi (khong theo thu tu)
   var searchReq = 0;
   var lastItemId = null;
   var started = false;
@@ -181,10 +182,19 @@
   C.karaoke = function () { return karaoke; };
   C.setKaraoke = function (on) { karaoke = !!on; ev.emit('karaoke', karaoke); };
   C.repeatMode = function () { return repeatMode; };
+  C.shuffle = function () { return shuffleOn; };
+  C.toggleShuffle = function () { shuffleOn = !shuffleOn; shufflePick = null; ev.emit('shuffle', shuffleOn); return shuffleOn; };
+  /** Bai trong hang doi se duoc phat ke tiep: dau hang doi, hoac (khi bat Ngau nhien) 1 bai bat ky da boc san de hien dung ten bai tiep theo. */
+  function queuePeek() {
+    if (!queue.length) { shufflePick = null; return null; }
+    if (!shuffleOn || queue.length === 1) return queue[0];
+    if (!shufflePick || queue.indexOf(shufflePick) < 0) shufflePick = queue[Math.floor(Math.random() * queue.length)];
+    return shufflePick;
+  }
   /** Bai se phat tiep theo (de hien dong chu chay o dau man hinh). null neu chua biet / lap 1 bai. */
   C.peekNext = function () {
     if (repeatMode === 1) return null;
-    var n = queue[0] || null;
+    var n = queuePeek();
     if (!n && repeatMode === 2 && current) n = current;
     if (!n) n = seedPool[0] || null;
     return n ? { title: n.title, channel: n.channel, videoId: n.videoId || '', source: n.source || '' } : null;
@@ -422,7 +432,9 @@
   function startNext() {
     clearTimers();
     if (current) current.status = 'DONE';
-    var next = queue.length ? queue.shift() : seedNext();
+    var next = null;
+    if (queue.length) { next = queuePeek(); queue.splice(queue.indexOf(next), 1); shufflePick = null; }
+    else next = seedNext();
     if (!next) {
       current = null; state = 'IDLE'; iframePos = 0; iframeDur = 0;
       P.stop();
@@ -581,7 +593,7 @@
     else if (kind === 'pos') {
       iframePos = a; iframeDur = b;
       if (state === 'PLAYING' && a >= 3000) {            // bai nay da chay on dinh: lay san link bai ke tiep -> chuyen bai la phat ngay
-        var nx = queue[0] || (repeatMode === 2 ? null : seedPool[0]);
+        var nx = queuePeek() || (repeatMode === 2 ? null : seedPool[0]);
         if (nx && nx.videoId !== item.videoId && item._pfId !== nx.videoId) { item._pfId = nx.videoId; try { P.prefetch(nx.videoId); } catch (e) { } }
       }
       if (state === 'PLAYING') { try { if (!(item._pt >= 0)) K.History.noteStart(item); K.History.notePos(item, a, b); } catch (e) { } }

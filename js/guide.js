@@ -39,6 +39,7 @@
     'music|Bài kế tiếp': [['s', 'next', BG.dark]],
     'music|Tim nhỏ': [['s', 'heart', BG.dark]],
     'music|Phát lại': [['s', 'replay', BG.dark]],
+    'music|Ngẫu nhiên': [['s', 'shuffle', BG.dark]],
     'music|Lặp lại': [['s', 'repeat', BG.dark]],
     'music|Bài giống': [['s', 'note', BG.dark]],
     'music|Loa − / Loa +, thanh âm lượng': [['s', 'vdown', BG.dark], ['s', 'vup', BG.dark]],
@@ -126,6 +127,7 @@
             ['Bài kế tiếp', 'Bỏ bài hiện tại, sang bài kế trong hàng đợi.'],
             ['Tim nhỏ', 'Thêm / bỏ bài đang phát khỏi Yêu thích.'],
             ['Phát lại', 'Hát lại bài đang phát từ đầu.'],
+            ['Ngẫu nhiên', 'Bật: hết bài thì phát 1 bài BẤT KỲ trong hàng đợi (không theo thứ tự). Bấm lần nữa để tắt. Nút sáng đỏ khi đang bật; cũng có trong bảng nút nhanh CH+ / CH−.'],
             ['Lặp lại', 'Đổi qua 3 kiểu: Tắt → Lặp 1 BÀI → Lặp CẢ HÀNG ĐỢI.'],
             ['Bài giống', 'Hiện các bài giống bài đang phát, kèm chip Cùng ca sĩ, Đăng ký kênh và gợi ý từ khoá. Khi radio đang chạy nút đổi thành “Radio: BẬT”.'],
             ['Loa − / Loa +, thanh âm lượng', 'Chỉnh âm lượng.']
@@ -153,7 +155,7 @@
         },
         {
           h: 'PHÍM TRÊN REMOTE', rows: [
-            ['CH+ / CH− hoặc phím Đỏ', 'Mở bảng nút nhanh hình tròn quanh ô đang chọn: giữa là Tìm kiếm; xung quanh là Trang chủ, Yêu thích, Đã phát, Hàng đợi, Cài đặt, Karaoke, Chế độ, Tắt màn hình. Tự đóng sau 10 giây.'],
+            ['CH+ / CH− hoặc phím Đỏ', 'Mở bảng nút nhanh hình tròn quanh ô đang chọn: giữa là Tìm kiếm; xung quanh là Trang chủ, Yêu thích, Đã phát, Hàng đợi, Cài đặt, Karaoke, Chế độ, Ngẫu nhiên (xáo trộn hàng đợi), Tắt màn hình. Tự đóng sau 10 giây.'],
             ['Phím Play / Pause / Tua', 'Điều khiển phát ngay cả khi đang ở chỗ khác.'],
             ['Info hoặc phím Vàng', 'Phóng to video đang phát.'],
             ['Phím Xanh dương', 'Mở hàng chờ Tải xuống.'],

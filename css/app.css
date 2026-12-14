@@ -525,6 +525,7 @@ body.noq #queuePanel { display: none; }
 .catrow svg:last-child:not(:first-child) { color: #fff; margin-left: 8px; }
 
 /* ===== v44b: nut Karaoke dang BAT ===== */
+.circle-btn.shbtn.kon { background: #FF1744 !important; border-color: #fff; box-shadow: 0 0 0 3px rgba(255,23,68,.45); }
 .circle-btn.kbtn.kon { background: #FF1744 !important; border-color: #fff; box-shadow: 0 0 0 3px rgba(255,23,68,.45); }
 
 /* icon Karaoke (micro + not nhac) dung anh img/karaoke.png lam mat na, lay mau chu cua nut */

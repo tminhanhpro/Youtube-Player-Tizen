@@ -247,6 +247,10 @@
       renderNowFav();
     }); nf.id = 'btnNowFav';
     tbtn('replay', '', function () { C.restart(); toast('Phát lại từ đầu'); });
+    var sh = tbtn('shuffle', 'rep-off', function () {
+      var on_ = C.toggleShuffle();
+      toast(on_ ? 'Phát NGẪU NHIÊN trong hàng đợi: BẬT' : 'Phát ngẫu nhiên: TẮT (phát theo thứ tự)');
+    }); sh.id = 'btnShuffle';
     var rp = tbtn('repeat', 'rep-off', function () {
       var m = C.cycleRepeat();
       toast(m === 1 ? 'Lặp lại: 1 BÀI' : m === 2 ? 'Lặp lại: CẢ HÀNG ĐỢI' : 'Lặp lại: TẮT');
@@ -416,6 +420,13 @@
     var b = $('btnRepeat');
     b.innerHTML = I(m === 1 ? 'repeat1' : 'repeat');
     b.className = 'tbtn nav ' + (m === 0 ? 'rep-off' : 'rep-on');
+  }
+  function renderShuffle(on_) {
+    var l = document.querySelectorAll('#btnShuffle, .shbtn');   // nut o bang Dang phat + nut trong bang vong tron
+    for (var i = 0; i < l.length; i++) {
+      if (l[i].id === 'btnShuffle') l[i].className = 'tbtn nav ' + (on_ ? 'rep-on' : 'rep-off');
+      else l[i].classList.toggle('kon', !!on_);
+    }
   }
   function renderKaraokeBtn(on_) {
     var l = document.querySelectorAll('.kbtn');          // cac nut Karaoke (hang tren, hang duoi, bang vong tron): sang do khi dang BAT
@@ -3353,7 +3364,7 @@
      6 nut xung quanh: Trang chu, Yeu thich, Da phat, An/hien hang cho, Cai dat, Tat man hinh. Chon xong / BACK / 10 giay thi tu dong, con tro ve cho cu. ---- */
   function showQuickBar() {
     if (stack.length || screenIsOff) return;
-    var fa = document.activeElement, s = stageScale(), SZ = 348, R = 130, BS = 84, cx = 960, cy = 540;
+    var fa = document.activeElement, s = stageScale(), SZ = 376, R = 146, BS = 84, cx = 960, cy = 540;
     if (fa && fa !== document.body && fa.getBoundingClientRect) {
       var r = fa.getBoundingClientRect();
       cx = (r.left + r.width / 2 - s.x) / s.s; cy = (r.top + r.height / 2 - s.y) / s.s;
@@ -3372,7 +3383,7 @@
       body.appendChild(b); return b;
     }
     center = put('search', '#0277BD', null, function () { var f = $('searchEt'); if (f) N.focus(f); });          // giua: Tim kiem
-    var A = 360 / 8;                                    // 8 nut quanh o giua, deu nhau
+    var A = 360 / 9;                                    // 9 nut quanh o giua, deu nhau
     put('home', '#3949AB', -90, goHomeScreen);                       // tren
     put('heart', '#D81B60', -90 + A, showFavorites);
     put('history', '#EF6C00', -90 + 2 * A, showPlayed);
@@ -3380,8 +3391,13 @@
     put('gear', '#6D4C41', -90 + 4 * A, showSettings);
     put('mic', '#8E24AA', -90 + 5 * A, toggleKaraokeFromTv).classList.add('kbtn', 'kon0');   // Karaoke
     put('mode', '#1565C0', -90 + 6 * A, showModeMenu);                // Che do: MUSIC, KARAOKE / YOUTUBE
-    put('power', '#455A64', -90 + 7 * A, screenOff);
+    put('shuffle', '#00897B', -90 + 7 * A, function () {          // Ngau nhien / xao tron hang doi
+      var on_ = C.toggleShuffle();
+      toast(on_ ? 'Phát NGẪU NHIÊN trong hàng đợi: BẬT' : 'Phát ngẫu nhiên: TẮT (phát theo thứ tự)');
+    }).classList.add('shbtn');
+    put('power', '#455A64', -90 + 8 * A, screenOff);
     if (C.karaoke()) center.parentNode.querySelector('.kon0').classList.add('kon');
+    if (C.shuffle()) center.parentNode.querySelector('.shbtn').classList.add('kon');
     d = sheet(body, { width: SZ, drop: { x: cx - SZ / 2, y: cy - SZ / 2 }, focus: center, onClose: function () { clearTimeout(timer); } });
     d.el.className += ' qradsheet';
     timer = setTimeout(function () { d.close(); }, 10000);
@@ -3473,7 +3489,7 @@
       K.FavBackup.check(function () { if (favMode) updateFavInfo(); });
     });
     buildStatic();
-    renderRepeat(0); renderKaraokeBtn(C.karaoke());
+    renderRepeat(0); renderShuffle(C.shuffle()); renderKaraokeBtn(C.karaoke());
     C.ev.on('ui', renderUi);
     C.ev.on('search', renderSearch);
     C.ev.on('karaoke', renderKaraokeBtn);
@@ -3485,6 +3501,7 @@
       if (inSearch) showSug();                         // dang tro o o tim kiem: hien lai bang theo che do moi
     });
     C.ev.on('repeat', renderRepeat);
+    C.ev.on('shuffle', renderShuffle);
     C.ev.on('reaction', function (id) { K.fx.fire(id); });
     C.ev.on('message', function (m) { K.fx.message(m.sender, m.text); });
     C.ev.on('volume', showVolume);
