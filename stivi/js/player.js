@@ -10,7 +10,7 @@
   var ST = W.ST = W.ST || {};
   var D = W.document;
 
-  var BUILD = 'stivi-14';
+  var BUILD = 'stivi-15';
   var DEFAULT_UA = 'VLC/3.0.18 LibVLC/3.0.18';
   var AV_FIRST_TIMEOUT = 7000;
   var START_TIMEOUT = 8000;       // sau chung nay chua co hinh -> that bai

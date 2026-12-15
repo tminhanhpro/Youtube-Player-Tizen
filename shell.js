@@ -13,7 +13,7 @@
   var CFG = {
     owner: 'tminhanhpro', repo: 'Youtube-Player-Tizen', branch: 'main',
     docs: { music: 'app.html', youtube: 'yt/index.html', stivi: 'stivi/index.html' },    // 3 giao dien that (ben trong goi cai dat cung co ban du phong y het)
-    pkg: 'stivi-11',   // doi chuoi nay moi khi cai goi moi can DE bo ban da luu tu GitHub (ban trong goi duoc dung 1 lan)
+    pkg: 'stivi-12',   // doi chuoi nay moi khi cai goi moi can DE bo ban da luu tu GitHub (ban trong goi duoc dung 1 lan)
     optionalDocs: ['stivi/index.html'],   // chua co tren GitHub (chua day thu muc stivi/ len) thi bo qua, khong lam hong dot cap nhat; che do STIVI se chay ban trong goi
     checkEvery: 15 * 60 * 1000,      // chi dung khi CHUA co ban luu (lan dau / sau khi loi): 15 phut moi thu tai lai
     apiTimeout: 6000, fileTimeout: 20000, totalTimeout: 45000, parallel: 6

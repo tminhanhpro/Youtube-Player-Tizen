@@ -16,10 +16,12 @@
   /** Khi vua mo: dua con tro ra giua cua so. */
   function centerTop(cursor, vis, n) { return Math.max(0, Math.min(cursor - Math.floor(vis / 2), Math.max(0, n - vis))); }
 
-  var el = null, hd = null, rows = [], cnt = null, S = { open: false, list: [], cursor: 0, top: 0, playing: -1, logos: false, slowLogo: 0, hideT: 0, onPick: null, onClose: null, label: '', mark: null };
+  var el = null, btn = null, hd = null, rows = [], cnt = null, S = { open: false, list: [], cursor: 0, top: 0, playing: -1, logos: false, slowLogo: 0, hideT: 0, onPick: null, onClose: null, label: '', mark: null };
 
   function build() {
     el = D.getElementById('list');
+    btn = D.createElement('div'); btn.className = 'lbtn'; btn.textContent = '⇄ ĐỔI CHẾ ĐỘ'; el.appendChild(btn);
+    btn.onclick = function () { if (S.onMode) S.onMode(); };
     hd = D.createElement('div'); hd.className = 'lhd'; hd.textContent = 'DANH SÁCH KÊNH'; el.appendChild(hd);
     var box = D.createElement('div'); box.className = 'lrows'; el.appendChild(box);
     for (var i = 0; i < VIS; i++) {
@@ -47,11 +49,12 @@
 
   function paint() {
     var t0 = Date.now(), need = false;
+    btn.className = 'lbtn' + (S.onBtn ? ' sel' : '');
     for (var r = 0; r < VIS; r++) {
       var row = rows[r], idx = S.top + r, ch = S.list[idx];
       if (!ch) { row.el.style.display = 'none'; continue; }
       row.el.style.display = '';
-      row.el.className = 'lrow' + (idx === S.cursor ? ' sel' : '') + (idx === S.playing ? ' cur' : '');
+      row.el.className = 'lrow' + (idx === S.cursor && !S.onBtn ? ' sel' : '') + (idx === S.playing ? ' cur' : '');
       row.n.textContent = ch.n;
       row.nm.textContent = ch.name;
       row.fv.textContent = S.mark ? S.mark(ch) : '';
@@ -72,12 +75,12 @@
     if (!el) build();
     cb = cb || {};
     S.list = list; S.cursor = Math.max(0, Math.min(cursor, list.length - 1)); S.playing = playing;
-    S.top = centerTop(S.cursor, VIS, list.length); S.onPick = cb.onPick || null; S.onClose = cb.onClose || null; S.mark = cb.mark || null; S.open = true; S.label = label || '';
+    S.top = centerTop(S.cursor, VIS, list.length); S.onPick = cb.onPick || null; S.onClose = cb.onClose || null; S.mark = cb.mark || null; S.onMode = cb.onMode || null; S.onBtn = false; S.open = true; S.label = label || '';
     el.className = ''; S.logoNow = true; paint(); S.logoNow = false; touch();
   }
   /** Doi danh sach dang hien (chuyen nhom, B8) ma khong dong bang. */
   function setList(list, cursor, playing, label) {
-    S.list = list; S.playing = playing; S.label = label || '';
+    S.list = list; S.playing = playing; S.label = label || ''; S.onBtn = false;
     S.cursor = Math.max(0, Math.min(cursor, Math.max(0, list.length - 1)));
     S.top = centerTop(S.cursor, VIS, list.length); S.logoNow = true; paint(); S.logoNow = false; touch();
   }
@@ -89,11 +92,19 @@
   }
   function setCursor(i, center) {
     var n = S.list.length; if (!n) return;
+    S.onBtn = false;
     S.cursor = ((i % n) + n) % n;
     S.top = center ? centerTop(S.cursor, VIS, n) : scrollTop(S.cursor, S.top, VIS, n);   // nhay xa (go so) -> dua ra giua; di tung dong -> cuon it nhat
     paint(); touch();
   }
-  function move(d) { setCursor(S.cursor + d); }
+  function focusButton() { S.onBtn = true; paint(); touch(); }
+  /* Nut "Doi che do" nam tren dong dau: Len o dong dau -> nut; Xuong tu nut -> dong dau; Len tu nut -> dong cuoi. */
+  function move(d) {
+    var n = S.list.length;
+    if (S.onBtn) { if (n) setCursor(d > 0 ? 0 : n - 1, true); return; }
+    if (d < 0 && S.cursor === 0) { focusButton(); return; }
+    setCursor(S.cursor + d);
+  }
   function page(d) { var n = S.list.length, i = S.cursor + d * VIS; setCursor(Math.max(0, Math.min(n - 1, i))); }    // CH+/CH-: cuon tung trang, dung o dau/cuoi
   function jumpToNumber(num) {
     for (var i = 0; i < S.list.length; i++) if (S.list[i].n === num) { setCursor(i, true); return true; }
@@ -103,7 +114,7 @@
 
   ST.list = {
     setLogos: function (on) { S.logos = !!on; for (var r = 0; r < rows.length; r++) { rows[r].src = ''; rows[r].img.removeAttribute('src'); } if (S.open) paint(); },
-    open: open, setList: setList, refresh: function () { paint(); touch(); }, current: function () { return S.list[S.cursor] || null; }, close: close, move: move, page: page, jumpToNumber: jumpToNumber, pick: pick, touch: touch,
+    open: open, setList: setList, refresh: function () { paint(); touch(); }, current: function () { return S.onBtn ? null : S.list[S.cursor] || null; }, focusButton: focusButton, onButton: function () { return !!S.onBtn; }, close: close, move: move, page: page, jumpToNumber: jumpToNumber, pick: pick, touch: touch,
     isOpen: function () { return S.open; }, cursor: function () { return S.cursor; }, top: function () { return S.top; },
     VIS: VIS, scrollTop: scrollTop, centerTop: centerTop, rowsInDom: function () { return rows.length; }
   };

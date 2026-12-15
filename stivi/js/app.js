@@ -381,9 +381,11 @@
     ST.list.open(list, ST.nav.posIn(S.viewIdx, gi), ST.nav.posIn(S.viewIdx, S.idx), {
       onPick: function (i) { var g2 = S.viewIdx[i]; playLater.cancel(); S.want = -1; playIdx(g2); },
       onClose: function () { listPad.cancel(); S.search = null; },
-      mark: mark
+      mark: mark,
+      onMode: openModeFromList
     }, groupLabel() + ' (' + list.length + ')');
   }
+  function openModeFromList() { ST.list.close(); openMenu(true); }
   function changeGroup(d) {
     if (S.allGroups.length < 2) { toast('Chỉ có một nhóm kênh'); return; }
     S.grp = ST.nav.cycleGroup(S.grp, d, S.allGroups.length);
@@ -429,7 +431,7 @@
       ST.list.setList(list, Math.min(c, list.length - 1), ST.nav.posIn(S.viewIdx, S.idx), groupLabel() + ' (' + list.length + ')');
     } else ST.list.refresh();
   }
-  var okList = ST.nav.longPress({ ms: 700, onShort: function () { if (ST.list.isOpen()) ST.list.pick(); }, onLong: function () { if (ST.list.isOpen()) toggleFav(); } });
+  var okList = ST.nav.longPress({ ms: 700, onShort: function () { if (!ST.list.isOpen()) return; if (ST.list.onButton()) openModeFromList(); else ST.list.pick(); }, onLong: function () { if (!ST.list.isOpen()) return; if (ST.list.onButton()) openModeFromList(); else toggleFav(); } });
   function listKey(k) {
     var L = ST.list;
     if (k === KEY.UP) L.move(-1);
@@ -441,7 +443,7 @@
     else if (k === KEY.CHDOWN) L.page(-1);
     else if (k === KEY.CHUP) L.page(1);
     else if (k === KEY.ENTER) { if (listPad.active()) listPad.commit(); else okList.down(); }   // OK ngan: chon kenh; giu OK: them/bo yeu thich
-    else if (k === KEY.LEFT) { if (listPad.active()) listPad.cancel(); else changeGroup(-1); }
+    else if (k === KEY.LEFT) { if (listPad.active()) listPad.cancel(); else L.focusButton(); }   // Trai lan nua: len nut Doi che do (nhom truoc: phim Xanh la)
     else if (k === KEY.BACK || k === KEY.ESC) { if (listPad.active()) listPad.cancel(); else L.close(); }
     else if ((k >= 48 && k <= 57) || (k >= 96 && k <= 105)) { listPad.digit(k >= 96 ? k - 96 : k - 48); L.touch(); }
     else return false;

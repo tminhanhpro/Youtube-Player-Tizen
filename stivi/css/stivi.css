@@ -18,7 +18,9 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#000;color:#fff;f
 #info .row3{color:#9aa4cc}
 #info .k{color:#8a93b8}
 /* danh sach kenh truot tu trai (C4): rong 600px (~ 1/3 man hinh de du ten kenh + logo), nen mo */
-#list{position:absolute;left:0;top:0;bottom:0;width:600px;padding:54px 0 0 5%;box-sizing:border-box;background:#080c1c}
+#list{position:absolute;left:0;top:0;bottom:0;width:600px;padding:20px 0 0 5%;box-sizing:border-box;background:#080c1c}
+#list .lbtn{height:64px;line-height:58px;box-sizing:border-box;margin:0 24px 8px 0;border:3px solid #33406b;border-radius:12px;background:#141c36;text-align:center;font-size:28px;cursor:pointer}
+#list .lbtn.sel{border-color:#4da3ff;background:#1d2a4d}
 #list .lhd{height:56px;line-height:56px;font-size:26px;color:#8a93b8;letter-spacing:2px}
 #list .lrow{height:76px;box-sizing:border-box;display:flex;align-items:center;padding:0 16px;margin-right:24px;border-radius:12px;border:3px solid transparent;font-size:30px;white-space:nowrap}
 #list .lrow.sel{border-color:#4da3ff;background:#1d2a4d}
