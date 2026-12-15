@@ -1,5 +1,5 @@
 /* Nhan dien SPLAYER: logo + ten + nen cho nhung anh nam NGAY TRONG file js nay (data URI), nen cap nhat tu GitHub la doi ngay, khong can cai lai bang Tizen Studio.
- * Dung o: thanh tren (logo + ten) cua che do MUSIC/KARAOKE va YOUTUBE, nen cho mac dinh cua khung video. */
+ * Dung o: thanh tren (logo + ten) cua che do MUSIC/KARAOKE va STUBE, nen cho mac dinh cua khung video. */
 (function () {
   'use strict';
   var K = window.K = window.K || {};

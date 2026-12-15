@@ -106,7 +106,7 @@
     },
     all: function () { return load().slice(); },
 
-    /** Cap nhat ten / kenh / thoi luong cua bai da co (che do YOUTUBE biet ten bai muon hon luc bat dau phat). */
+    /** Cap nhat ten / kenh / thoi luong cua bai da co (che do STUBE biet ten bai muon hon luc bat dau phat). */
     touchMeta: function (item) {
       var e = item && find(item.videoId);
       if (!e) return;
@@ -116,7 +116,7 @@
       if (item.durationSec && e.d !== item.durationSec) { e.d = item.durationSec; ch = true; }
       if (ch) save();
     },
-    /** Nhap lich su cu (che do YOUTUBE ban truoc): [{id, t, c, d, l}] -> moi bai tinh la da nghe 1 lan, bo qua bai da co. */
+    /** Nhap lich su cu (che do STUBE ban truoc): [{id, t, c, d, l}] -> moi bai tinh la da nghe 1 lan, bo qua bai da co. */
     importOld: function (arr) {
       var added = 0;
       (arr || []).forEach(function (o) {

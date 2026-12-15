@@ -23,7 +23,7 @@
     window.addEventListener('keydown', key, true); root.appendChild(box); document.body.appendChild(root); paint();
   };
 
-  /* ───────────── Thông báo cập nhật (dùng chung MUSIC / KARAOKE / YOUTUBE) ─────────────
+  /* ───────────── Thông báo cập nhật (dùng chung MUSIC / KARAOKE / STUBE) ─────────────
    * Mở app ~5 giây sau và cứ 10 phút một lần, hỏi GitHub. Có bản mới (đã tải xong) -> hiện hộp ĐỎ to giữa màn hình:
    * nút CẬP NHẬT nằm đầu (bên trái), nút BỎ QUA bên phải. Bỏ qua = không nhắc lại cho đến lần mở app sau. */
   var CHECK_MS = 10 * 60 * 1000, shown = false, skipped = false, busy = false;

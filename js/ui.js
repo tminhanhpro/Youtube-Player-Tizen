@@ -2442,12 +2442,12 @@
       N.focus(isDel ? rr.querySelector('.catdel') : rr);
     }
   }
-  /* ---- Nut CHE DO: xo xuong giong nut Danh Muc. MUSIC, KARAOKE = giao dien nay; YOUTUBE = giao dien Stream Tube (thu muc yt/). Nho lua chon. ---- */
+  /* ---- Nut CHE DO: xo xuong giong nut Danh Muc. MUSIC, KARAOKE = giao dien nay; STUBE = giao dien Stream Tube (thu muc yt/). Nho lua chon. ---- */
   function showModeMenu() {
     var body = mk('div');
     body.appendChild(mk('div', 'sec', 'CHẾ ĐỘ'));
     var d, first;
-    [['music', 'MUSIC, KARAOKE', 'note'], ['youtube', 'YOUTUBE', 'play'], ['stivi', 'STIVI', 'tv']].forEach(function (m) {
+    [['music', 'MUSIC, KARAOKE', 'note'], ['youtube', 'STUBE', 'play'], ['stivi', 'STIVI', 'tv']].forEach(function (m) {
       var sel = m[0] === 'music';                                  // dang o giao dien MUSIC, KARAOKE
       var row = navify(mk('div', 'catrow' + (sel ? ' sel' : ''), I(m[2]) + '<div class="n">' + m[1] + '</div>' + (sel ? I('check') : '')));
       on(row, 'click', function () {
@@ -3090,7 +3090,7 @@
 
   function showSettings(keepIdx) {
     var body = mk('div'); body.appendChild(mk('h2', '', 'Cài đặt SPLAYER'));
-    var gb = navify(mk('div', 'setrow guidebtn', '<span>Hướng Dẫn Sử Dụng</span><span class="v">MUSIC · KARAOKE · YOUTUBE</span>'));   // nut xanh la tren cung (nam ngoai danh sach de khong lech so thu tu dong)
+    var gb = navify(mk('div', 'setrow guidebtn', '<span>Hướng Dẫn Sử Dụng</span><span class="v">MUSIC · KARAOKE · STUBE</span>'));   // nut xanh la tren cung (nam ngoai danh sach de khong lech so thu tu dong)
     on(gb, 'click', function () { d.close(); showGuide(0, true); });
     body.appendChild(gb);
     var list = mk('div', 'setlist'); body.appendChild(list);
@@ -3196,7 +3196,7 @@
     d = sheet(body, { width: 1480, focus: keepIdx != null ? list.querySelectorAll('.setrow')[keepIdx] : null });
   }
 
-  /* ---- Huong Dan Su Dung (noi dung o js/guide.js): 3 tab MUSIC / KARAOKE / YOUTUBE; moi muc la 1 dong, cuon bang mui ten len / xuong ---- */
+  /* ---- Huong Dan Su Dung (noi dung o js/guide.js): 3 tab MUSIC / KARAOKE / STUBE; moi muc la 1 dong, cuon bang mui ten len / xuong ---- */
   function showGuide(startTab, backToSettings) {
     var G = K.GUIDE || [];
     var body = mk('div'); body.appendChild(mk('h2', '', 'Hướng Dẫn Sử Dụng'));
@@ -3390,7 +3390,7 @@
     put('queue', '#6A1B9A', -90 + 3 * A, toggleQueuePanel);
     put('gear', '#6D4C41', -90 + 4 * A, showSettings);
     put('mic', '#8E24AA', -90 + 5 * A, toggleKaraokeFromTv).classList.add('kbtn', 'kon0');   // Karaoke
-    put('mode', '#1565C0', -90 + 6 * A, showModeMenu);                // Che do: MUSIC, KARAOKE / YOUTUBE
+    put('mode', '#1565C0', -90 + 6 * A, showModeMenu);                // Che do: MUSIC, KARAOKE / STUBE
     put('shuffle', '#00897B', -90 + 7 * A, function () {          // Ngau nhien / xao tron hang doi
       var on_ = C.toggleShuffle();
       toast(on_ ? 'Phát NGẪU NHIÊN trong hàng đợi: BẬT' : 'Phát ngẫu nhiên: TẮT (phát theo thứ tự)');

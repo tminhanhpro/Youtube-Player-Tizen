@@ -1,6 +1,6 @@
 /* RELAY MAC DINH: 3 may chu Vercel giong nhau (trang phat player2.html / player.html + /api/yt).
  * May nao het luot (cham tran), bi tam dung (402/429), loi mang hoac loi 5xx -> TU DOI sang may ke tiep; may loi nghi mot luc roi duoc thu lai.
- * Dung chung cho che do MUSIC, KARAOKE va YOUTUBE (cung localStorage, cung 1 bang trang thai).
+ * Dung chung cho che do MUSIC, KARAOKE va STUBE (cung localStorage, cung 1 bang trang thai).
  * Chi ap dung cho relay mac dinh: neu nguoi dung tu nhap trang phat / relay rieng thi giu nguyen, khong tu doi. */
 (function () {
   'use strict';

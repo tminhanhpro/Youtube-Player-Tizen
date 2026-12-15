@@ -77,8 +77,8 @@ Chi tiết từng bước cho người lớn tuổi: xem file **HUONG_DAN_SUPABA
 - Đổi profile trên TV Samsung sẽ nạp lại app (nhạc đang phát sẽ dừng); trên Android TV nhạc vẫn tiếp tục.
 
 
-## Chế độ YOUTUBE dùng chung tài khoản
-Chế độ YOUTUBE (Stream Tube) dùng chung tài khoản, Yêu thích, Kênh đăng ký, Lịch sử, mã khôi phục và đồng bộ với chế độ MUSIC, KARAOKE, giống app Android. Vào menu trái → **Tài khoản** để đăng nhập, nhập mã khôi phục, tuỳ chỉnh mã, đồng bộ. Chi tiết xem `yt/README_VI.md`.
+## Chế độ STUBE dùng chung tài khoản
+Chế độ STUBE (Stream Tube) dùng chung tài khoản, Yêu thích, Kênh đăng ký, Lịch sử, mã khôi phục và đồng bộ với chế độ MUSIC, KARAOKE, giống app Android. Vào menu trái → **Tài khoản** để đăng nhập, nhập mã khôi phục, tuỳ chỉnh mã, đồng bộ. Chi tiết xem `yt/README_VI.md`.
 
 
 ## Tự cập nhật từ GitHub + 3 relay tự đổi (bản có app vỏ)
@@ -86,6 +86,6 @@ Chế độ YOUTUBE (Stream Tube) dùng chung tài khoản, Yêu thích, Kênh �
 
 
 ## 4f. Ô bài kế tiếp, chip karaoke, viền kết quả
-- Còn khoảng 20 giây cuối bài: ngoài dòng chữ chạy ở đầu màn hình, góc phải dưới video hiện ô thumbnail + tên bài kế tiếp (cả MUSIC/KARAOKE và YOUTUBE).
+- Còn khoảng 20 giây cuối bài: ngoài dòng chữ chạy ở đầu màn hình, góc phải dưới video hiện ô thumbnail + tên bài kế tiếp (cả MUSIC/KARAOKE và STUBE).
 - Bật Karaoke rồi di chuyển tới ô tìm kiếm: hiện hàng chip thể loại (Tất cả, Đã hát, Tone Nam, Tone Nữ, Song ca, Bolero...). Mũi tên để chọn, OK để tìm; chip ghép với chữ đang gõ. Sửa danh sách ở `KARA_CHIPS` trong `js/ui.js`.
 - Thẻ kết quả tìm kiếm có viền đầy đủ + nền tím; khung ĐANG PHÁT (MUSIC/KARAOKE) có viền đầy đủ.

@@ -5,7 +5,7 @@
   var ST = W.ST, D = W.document, P = ST.player;
 
   var KEY = { LEFT: 37, UP: 38, RIGHT: 39, DOWN: 40, ENTER: 13, BACK: 10009, ESC: 27, RED: 403, BLUE: 406, GREEN: 404, YELLOW: 405, CHUP: 427, CHDOWN: 428 };
-  var MODES = [['music', 'MUSIC, KARAOKE'], ['youtube', 'YOUTUBE'], ['stivi', 'STIVI']];
+  var MODES = [['music', 'MUSIC, KARAOKE'], ['youtube', 'STUBE'], ['stivi', 'STIVI']];
 
   function $(id) { return D.getElementById(id); }
   function show(id, on) { $(id).className = on ? '' : 'hidden'; }

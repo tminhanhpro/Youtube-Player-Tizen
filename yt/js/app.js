@@ -334,7 +334,7 @@
   })();
   function pick(fn) { return function () { Ovl.close(); fn(); }; }
 
-  /** Menu xổ xuống "Chế độ": MUSIC, KARAOKE / YOUTUBE (đang ở YOUTUBE). anchor = nút để căn vị trí. */
+  /** Menu xổ xuống "Chế độ": MUSIC, KARAOKE / STUBE (đang ở STUBE). anchor = nút để căn vị trí. */
   /** Bang xo xuong tai khoan: giong showProfileMenu cua che do MUSIC. */
   function openUserMenu(anchor) {
     var list = PF.list(), act = PF.active();
@@ -367,7 +367,7 @@
     box.style.left = Math.min(1500, r.right + 14) + 'px'; box.style.top = Math.max(20, Math.min(780, r.top - 8)) + 'px';
     box.appendChild(el('div', 'dh', 'CHẾ ĐỘ'));
     var cur = null;
-    [['music', 'MUSIC, KARAOKE', '♫'], ['youtube', 'YOUTUBE', '▶'], ['stivi', 'STIVI', '📺']].forEach(function (m) {
+    [['music', 'MUSIC, KARAOKE', '♫'], ['youtube', 'STUBE', '▶'], ['stivi', 'STIVI', '📺']].forEach(function (m) {
       var sel = m[0] === 'youtube';
       var it = el('div', 'dit f' + (sel ? ' sel' : '')); it.tabIndex = -1;
       it.appendChild(el('span', 'ico', m[2])); it.appendChild(el('span', 'lbl', m[1])); it.appendChild(el('span', 'ck', sel ? '✓' : ''));
@@ -681,7 +681,7 @@
   PAGES.settings = function (root) {
     root.appendChild(el('h1', 'ptitle', 'Cài đặt'));
     var list = el('div', 'slist'); root.appendChild(list);
-    var gr = el('div', 'srow f guidebtn'); gr.tabIndex = -1; gr.appendChild(el('span', 'sl', 'Hướng Dẫn Sử Dụng')); gr.appendChild(el('span', 'sv', 'MUSIC · KARAOKE · YOUTUBE'));
+    var gr = el('div', 'srow f guidebtn'); gr.tabIndex = -1; gr.appendChild(el('span', 'sl', 'Hướng Dẫn Sử Dụng')); gr.appendChild(el('span', 'sv', 'MUSIC · KARAOKE · STUBE'));
     gr._act = function () { showGuide(2); }; list.appendChild(gr);                       // nut xanh la tren cung
     function row(label, val, act) {
       var r = el('div', 'srow f'); r.tabIndex = -1; r.appendChild(el('span', 'sl', label)); var v = el('span', 'sv', val()); r.appendChild(v);
@@ -976,7 +976,7 @@
     if (kind === 'create') {
       popForm({
         title: 'TẠO TÀI KHOẢN', width: 1100, x: 410, y: 30,
-        hint: 'Mỗi tài khoản có Yêu thích, Kênh đăng ký, Lịch sử riêng (dùng chung cho cả chế độ MUSIC, KARAOKE và YOUTUBE).' + (cloud ? ' Tên + mật khẩu dùng để đăng nhập lại ở TV khác. Mật khẩu chỉ để tránh trùng hồ sơ nên cứ đặt đơn giản.' : '') + (!PF.count() ? ' Dữ liệu đang có trên TV sẽ thuộc về tài khoản đầu tiên này (không mất gì).' : ''),
+        hint: 'Mỗi tài khoản có Yêu thích, Kênh đăng ký, Lịch sử riêng (dùng chung cho cả chế độ MUSIC, KARAOKE và STUBE).' + (cloud ? ' Tên + mật khẩu dùng để đăng nhập lại ở TV khác. Mật khẩu chỉ để tránh trùng hồ sơ nên cứ đặt đơn giản.' : '') + (!PF.count() ? ' Dữ liệu đang có trên TV sẽ thuộc về tài khoản đầu tiên này (không mất gì).' : ''),
         fields: [{ label: 'Gõ tên tài khoản (VD: Ông Ba, Cô Lan, Phòng khách)', max: 20 }].concat(cloud ? [{ label: 'Gõ mật khẩu (3–40 ký tự, đơn giản)', max: 40 }] : []),
         icon: PF.count() % PF.ICONS.length, ok: 'Tạo tài khoản',
         extra: [{ text: 'Đăng nhập', fn: function () { Ovl.close(); openAccForm('login'); } }].concat(!PF.count() ? [{ text: 'Nhập mã khôi phục', fn: function () { Ovl.close(); openAccForm('join'); } }] : []),

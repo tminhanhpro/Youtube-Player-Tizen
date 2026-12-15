@@ -28,7 +28,7 @@ Danh sách video (trang chủ, tìm kiếm, video liên quan) đi qua relay dự
 
 
 ## v1.0.5 – Dùng chung tài khoản với chế độ MUSIC, KARAOKE
-- Chế độ YOUTUBE giờ dùng **cùng tài khoản (profile), cùng Yêu thích / Kênh đăng ký / Lịch sử, cùng mã khôi phục và đồng bộ** với chế độ MUSIC, KARAOKE (giống app Android). Đổi tài khoản hay đồng bộ ở chế độ nào thì chế độ kia thấy ngay.
+- Chế độ STUBE giờ dùng **cùng tài khoản (profile), cùng Yêu thích / Kênh đăng ký / Lịch sử, cùng mã khôi phục và đồng bộ** với chế độ MUSIC, KARAOKE (giống app Android). Đổi tài khoản hay đồng bộ ở chế độ nào thì chế độ kia thấy ngay.
 - Menu trái có nút **Tài khoản** (hiện biểu tượng + tên tài khoản đang dùng): xem mã khôi phục, Đồng bộ ngay, Tuỳ chỉnh mã, Đổi mật khẩu, Sửa tên/biểu tượng, chuyển tài khoản, Tạo tài khoản, Đăng nhập (tên + mật khẩu), Nhập mã khôi phục.
 - TV khác đổi mã khôi phục thì TV này tự chuyển theo ở lần đồng bộ kế tiếp và hiện mã mới.
 - Lần đầu mở bản này, dữ liệu cũ của chế độ YouTube (yêu thích, đăng ký, lịch sử, xem sau, tìm kiếm) được gộp vào tài khoản đang dùng, không mất gì.
@@ -37,6 +37,6 @@ Danh sách video (trang chủ, tìm kiếm, video liên quan) đi qua relay dự
 
 
 ## v1.0.6 – App vỏ tự cập nhật + 3 relay
-- Chế độ YOUTUBE chạy qua app vỏ ở thư mục cha (`../index.html`): code (js, css, html) tự cập nhật từ GitHub, mất mạng thì dùng bản trong gói.
+- Chế độ STUBE chạy qua app vỏ ở thư mục cha (`../index.html`): code (js, css, html) tự cập nhật từ GitHub, mất mạng thì dùng bản trong gói.
 - Relay mặc định có 3 máy chủ (`../js/relays.js`): trang phát và `/api/yt` tự đổi sang máy kế tiếp khi một máy hết lượt hoặc lỗi.
 - Cài đặt có thêm: Máy chủ relay đang dùng, Kiểm tra cập nhật ngay, Khởi động lại để dùng bản mới, Tự cập nhật từ GitHub.

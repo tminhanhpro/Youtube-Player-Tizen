@@ -12,7 +12,7 @@ Các file nằm **ngay ở gốc** repo, giống thư mục `1-APP-TV`: `index.h
 
 ## 3. Mỗi lần sửa code
 1. Sửa file, đưa lên GitHub (Commit).
-2. Cả 3 chế độ (MUSIC, KARAOKE, YOUTUBE) đều tự hỏi GitHub **khoảng 5 giây sau khi mở app và cứ 10 phút một lần**. Có bản mới thì app tải sẵn rồi hiện hộp **đỏ to giữa màn hình**: nút **CẬP NHẬT** (bên trái) và **BỎ QUA** (bên phải).
+2. Cả 3 chế độ (MUSIC, KARAOKE, STUBE) đều tự hỏi GitHub **khoảng 5 giây sau khi mở app và cứ 10 phút một lần**. Có bản mới thì app tải sẵn rồi hiện hộp **đỏ to giữa màn hình**: nút **CẬP NHẬT** (bên trái) và **BỎ QUA** (bên phải).
    - CẬP NHẬT: khởi động lại và dùng bản mới ngay. BỎ QUA (hoặc nút Back): không nhắc lại trong lần chạy này; **lần mở app sau hộp đỏ hiện lại** (bản mới đã tải sẵn nên không phải tải lại, chỉ chuyển sang dùng khi bấm CẬP NHẬT).
 3. Muốn kiểm tra ngay: **Cài đặt → Kiểm tra cập nhật ngay**.
 4. Bấm Back để thoát app: hộp đỏ to **THOÁT ỨNG DỤNG?** với **Ở LẠI** (bên trái, chọn sẵn) và **ĐÓNG** (bên phải), ở cả 3 chế độ.

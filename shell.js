@@ -3,7 +3,7 @@
  * Cach hoat dong:
  *  1. index.html (file nay) la trang khoi dong co dinh cua app tren TV.
  *  2. Chay ban da luu ngay. ~5 giay sau khi mo va moi 10 phut, js/updatebox.js goi YPShell.check() hoi GitHub; co ban moi -> tai (js, css, html), cat o cho CHO (IndexedDB 'pending'), hien hop DO 'CAP NHAT / BO QUA'. Chi khi bam CAP NHAT moi doi sang ban moi; BO QUA thi lan mo app sau hop do hien lai.
- *  3. Chay giao dien that (app.html = MUSIC/KARAOKE hoac yt/index.html = YOUTUBE) tu cac file da luu.
+ *  3. Chay giao dien that (app.html = MUSIC/KARAOKE hoac yt/index.html = STUBE) tu cac file da luu.
  *  4. Mat mang / GitHub loi / chua tai duoc -> chay ban da luu; chua co ban luu -> chay thang ban co san trong goi cai dat.
  *  5. Ban moi loi ngay luc khoi dong -> tu bo ban do, quay ve ban trong goi, khong thu lai cho den khi co ban moi hon.
  * Chi cap nhat duoc code (js, css, html). Doi config.xml / icon / anh trong img/ thi van phai cai lai bang Tizen Studio. */

@@ -1,4 +1,4 @@
-/* Noi dung "Huong Dan Su Dung" (Cai dat -> nut xanh la o tren cung). Dung chung cho chế độ MUSIC/KARAOKE (js/ui.js) và YOUTUBE (yt/js/app.js).
+/* Noi dung "Huong Dan Su Dung" (Cai dat -> nut xanh la o tren cung). Dung chung cho chế độ MUSIC/KARAOKE (js/ui.js) và STUBE (yt/js/app.js).
  * Cau truc: K.GUIDE = [ { id, title, intro, blocks: [ { h: 'TIEU DE NHOM', rows: [ ['Ten nut', 'Tac dung'], ... ] },
  *                                                    { h: 'KICH BAN', steps: [ 'Buoc 1', ... ] } ] } ]
  * Sua chu o day la du: ca hai che do tu cap nhat qua GitHub, khong can cai lai bang Tizen Studio. */
@@ -7,7 +7,7 @@
   var K = window.K = window.K || {};
 
   /* ---- Bieu tuong that dung truoc moi dong huong dan ----
-   * Spec: ['s','ten-svg','mau-nen'] = icon SVG (js/icons.js, chi MUSIC) · ['g','ky-tu','mau-nen'] = ky tu (chế độ YOUTUBE dung ky tu) ·
+   * Spec: ['s','ten-svg','mau-nen'] = icon SVG (js/icons.js, chi MUSIC) · ['g','ky-tu','mau-nen'] = ky tu (chế độ STUBE dung ky tu) ·
    *       ['t','chu','mau-nen'] = chu tren nut · ['k','','mau-nen'] = bieu tuong Karaoke · ['i','logo'] = logo SPLAYER.
    * Khoa: 'id-che-do|Ten dong' (khop dung Ten nut trong K.GUIDE). Dong khong co trong bang nay thi khong co bieu tuong. */
   var BG = { home: '#3949AB', fav: '#D81B60', q: '#6A1B9A', hist: '#EF6C00', fs: '#00695C', kara: '#8E24AA', off: '#455A64', usb: '#2E7D32', dl: '#00897B', qr: '#0277BD', gear: '#6D4C41', theme: '#AD1457', mode: '#1565C0', dark: '#2a2a38', red: '#FF1744' };
@@ -96,7 +96,7 @@
             ['XOÁ', 'Xoá chữ đang có trong ô tìm kiếm.'],
             ['TÌM', 'Tìm theo chữ trong ô (cũng có thể bấm OK trên bàn phím).'],
             ['Danh Mục', 'Xổ xuống danh sách thể loại (Nhạc vàng, Bolero, Remix…). OK trên thể loại để tìm ngay. Trên cùng có công tắc Karaoke và “Tạo Thể Loại Mới”. Bấm mũi tên PHẢI ở một thể loại để hiện nút xoá. Bấm LÊN ở dòng trên cùng để thoát bảng.'],
-            ['Chế độ', 'Chuyển giữa MUSIC, KARAOKE và YOUTUBE. Bài đang hát được giữ lại, quay về là hát tiếp đúng chỗ đó.'],
+            ['Chế độ', 'Chuyển giữa MUSIC, KARAOKE và STUBE. Bài đang hát được giữ lại, quay về là hát tiếp đúng chỗ đó.'],
             ['Biểu tượng mạng', 'Cho biết TV đang có mạng hay không.'],
             ['Profile (tên bạn)', 'Chọn / tạo tài khoản. Mỗi tài khoản có Yêu thích, Kênh đăng ký, Danh sách phát, Lịch sử riêng. Trong menu còn có: Đăng nhập hồ sơ khác, Mã khôi phục & đồng bộ, Đổi mật khẩu, Sửa tên / biểu tượng / xoá.'],
             ['Đồng hồ', 'Giờ hiện tại.']
@@ -253,9 +253,9 @@
       ]
     },
 
-    /* =================================================== YOUTUBE =================================================== */
+    /* =================================================== STUBE =================================================== */
     {
-      id: 'youtube', title: 'YOUTUBE',
+      id: 'youtube', title: 'STUBE',
       intro: 'Giao diện xem YouTube bằng remote. Mũi tên di chuyển, OK mở video, BACK quay lại. Dùng chung tài khoản, Yêu thích, Kênh đăng ký và lịch sử với chế độ MUSIC.',
       blocks: [
         {
@@ -307,7 +307,7 @@
           ]
         },
         {
-          h: 'CÀI ĐẶT YOUTUBE – từng dòng', rows: [
+          h: 'CÀI ĐẶT STUBE – từng dòng', rows: [
             ['Hướng Dẫn Sử Dụng (xanh lá)', 'Chính là bảng bạn đang đọc.'],
             ['Vùng nội dung', 'Việt Nam hoặc Hoa Kỳ: quyết định video đề xuất / thịnh hành.'],
             ['Chất lượng mặc định', 'Tự động hoặc cố định 2160 / 1440 / 1080 / 720 / 480 / 360p.'],
@@ -327,7 +327,7 @@
         },
         {
           h: 'KỊCH BẢN DÙNG ĐỦ TÍNH NĂNG', steps: [
-            'Vào Chế độ → YOUTUBE. Mở Tài khoản và đăng nhập (cùng tài khoản với MUSIC).',
+            'Vào Chế độ → STUBE. Mở Tài khoản và đăng nhập (cùng tài khoản với MUSIC).',
             'Bấm vào ô tìm kiếm, gõ tên video; chọn chip “Video” hoặc “Kênh” cho đúng cái cần tìm.',
             'OK mở một video; bấm LÊN để hiện thanh nút, chọn “Chất lượng” 720p và “Tốc độ” 1.25x.',
             'Bấm XUỐNG mở Thông tin: bấm Yêu thích, + Xem sau, và Đăng ký kênh.',
@@ -350,14 +350,14 @@
             ['Phím số', 'Nhập số kênh để chuyển ngay.'],
             ['Lên / Xuống', 'Chuyển kênh kế tiếp / trước đó.'],
             ['Trái', 'Mở danh sách kênh.'],
-            ['Giữ OK', 'Mở menu: đổi chế độ (MUSIC, KARAOKE / YOUTUBE / STIVI), tải lại danh sách, chất lượng, bộ phát, tỷ lệ hình, hẹn giờ tắt, thông tin máy / nhật ký lỗi.'],
+            ['Giữ OK', 'Mở menu: đổi chế độ (MUSIC, KARAOKE / STUBE / STIVI), tải lại danh sách, chất lượng, bộ phát, tỷ lệ hình, hẹn giờ tắt, thông tin máy / nhật ký lỗi.'],
             ['BACK', 'Đóng bảng đang mở; ở màn xem kênh thì thoát theo cách app hỏi.']
           ]
         },
         {
           h: 'ĐỔI CHẾ ĐỘ', steps: [
-            'Trong MUSIC hoặc YOUTUBE: bấm nút Chế độ, chọn STIVI.',
-            'Trong STIVI: giữ OK, chọn MUSIC, KARAOKE hoặc YOUTUBE ở đầu menu.'
+            'Trong MUSIC hoặc STUBE: bấm nút Chế độ, chọn STIVI.',
+            'Trong STIVI: giữ OK, chọn MUSIC, KARAOKE hoặc STUBE ở đầu menu.'
           ]
         }
       ]

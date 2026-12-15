@@ -659,7 +659,7 @@
     K.store.set('queue', arr);
   }
 
-  /** Doi che do (MUSIC <-> YOUTUBE) tai lai ca trang: nho bai dang hat + vi tri de lan vao lai tiep tuc dung bai do, khong sang bai moi. */
+  /** Doi che do (MUSIC <-> STUBE) tai lai ca trang: nho bai dang hat + vi tri de lan vao lai tiep tuc dung bai do, khong sang bai moi. */
   C.saveResume = function () {
     if (!current) { K.store.remove('resume'); return; }
     persist();
