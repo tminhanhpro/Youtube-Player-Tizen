@@ -124,7 +124,7 @@
 
   // ───────────── Chế độ ứng dụng (dùng chung khoá 'app_mode' với giao diện MUSIC, KARAOKE ở thư mục cha) ─────────────
   var AppMode = {
-    set: function (m) { try { localStorage.setItem('app_mode', m === 'youtube' ? 'youtube' : 'music'); } catch (e) {} },
+    set: function (m) { try { localStorage.setItem('app_mode', m === 'youtube' || m === 'stivi' ? m : 'music'); } catch (e) {} },
     go: function (m) { try { K.History.flush(); } catch (e) {} AppMode.set(m); window.location.href = '../index.html'; }
   };
   AppMode.set('youtube');   // đang ở giao diện YouTube -> lần mở sau vào lại đây
@@ -367,7 +367,7 @@
     box.style.left = Math.min(1500, r.right + 14) + 'px'; box.style.top = Math.max(20, Math.min(780, r.top - 8)) + 'px';
     box.appendChild(el('div', 'dh', 'CHẾ ĐỘ'));
     var cur = null;
-    [['music', 'MUSIC, KARAOKE', '♫'], ['youtube', 'YOUTUBE', '▶']].forEach(function (m) {
+    [['music', 'MUSIC, KARAOKE', '♫'], ['youtube', 'YOUTUBE', '▶'], ['stivi', 'STIVI', '📺']].forEach(function (m) {
       var sel = m[0] === 'youtube';
       var it = el('div', 'dit f' + (sel ? ' sel' : '')); it.tabIndex = -1;
       it.appendChild(el('span', 'ico', m[2])); it.appendChild(el('span', 'lbl', m[1])); it.appendChild(el('span', 'ck', sel ? '✓' : ''));

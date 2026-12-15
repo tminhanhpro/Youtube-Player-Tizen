@@ -12,7 +12,9 @@
 
   var CFG = {
     owner: 'tminhanhpro', repo: 'Youtube-Player-Tizen', branch: 'main',
-    docs: { music: 'app.html', youtube: 'yt/index.html' },    // 2 giao dien that (ben trong goi cai dat cung co ban du phong y het)
+    docs: { music: 'app.html', youtube: 'yt/index.html', stivi: 'stivi/index.html' },    // 3 giao dien that (ben trong goi cai dat cung co ban du phong y het)
+    pkg: 'stivi-11',   // doi chuoi nay moi khi cai goi moi can DE bo ban da luu tu GitHub (ban trong goi duoc dung 1 lan)
+    optionalDocs: ['stivi/index.html'],   // chua co tren GitHub (chua day thu muc stivi/ len) thi bo qua, khong lam hong dot cap nhat; che do STIVI se chay ban trong goi
     checkEvery: 15 * 60 * 1000,      // chi dung khi CHUA co ban luu (lan dau / sau khi loi): 15 phut moi thu tai lai
     apiTimeout: 6000, fileTimeout: 20000, totalTimeout: 45000, parallel: 6
   };
@@ -28,7 +30,7 @@
   var ROOT = pkgRoot();      // thu muc cai dat cua app (ghi lai ngay luc khoi dong, truoc khi dat <base> cho giao dien that)
   function go(u) { if (W.__shellNav) { W.__shellNav(u); return; } W.location.replace(/^[a-z][a-z0-9+.-]*:/i.test(u) ? u : ROOT + u); }
   function short(c) { return String(c || '').slice(0, 7); }
-  function mode() { return ls('app_mode') === 'youtube' ? 'youtube' : 'music'; }
+  function mode() { var m = ls('app_mode'); return m === 'youtube' || m === 'stivi' ? m : 'music'; }
 
   /* ───────────── IndexedDB (1 ban ghi "bundle") ───────────── */
   var dbp = null;
@@ -118,6 +120,7 @@
   /** Tai ban moi (chi file khac ban dang luu). Du moi file dung kich thuoc moi luu; thieu / loi 1 file thi bo ca lan cap nhat. */
   function download(remote, old, prog) {
     var files = {}, want = [], docPaths = [CFG.docs.music, CFG.docs.youtube], total = 0, done = 0;
+    CFG.optionalDocs.forEach(function (p) { if (remote.files[p]) docPaths.push(p); });
     function fetchOne(path) {
       var meta = remote.files[path];
       if (!meta) return Promise.reject(new Error('thieu file ' + path + ' tren GitHub'));
@@ -286,6 +289,11 @@
     var entry = CFG.docs[mode()];
     if (/[?&]safe=1/.test(W.location.search) || ls('yp_shell_off') === '1') { goPkg(entry); return; }
     if (!W.indexedDB) { goPkg(entry); return; }                               // may khong co bo nho luu: dung ban trong goi, khong tai gi
+    if (ls('yp_pkg') !== CFG.pkg) {            // vua cai goi moi: bo ban cu da luu (khong co STIVI) va chay ban trong goi
+      ls('yp_pkg', CFG.pkg); ls('yp_shell_bad', null);
+      timed(db().then(function () { return idbDel('bundle'); }).then(function () { return idbDel('pending'); }), 4000, 'bo nho').then(null, function () { }).then(function () { goPkg(entry); });
+      return;
+    }
     var skipped = false, finished = false;
     function onKey(e) { var k = e.keyCode; if (k === 13 || k === 27 || k === 10009 || k === 8) { skipped = true; say('Bỏ qua cập nhật…'); } }
     D.addEventListener('keydown', onKey, false);

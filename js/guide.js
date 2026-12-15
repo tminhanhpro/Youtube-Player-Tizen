@@ -338,6 +338,29 @@
           ]
         }
       ]
+    },
+
+    /* =================================================== STIVI =================================================== */
+    {
+      id: 'stivi', title: 'STIVI',
+      intro: 'Chế độ thứ 3: xem truyền hình trực tuyến bằng remote. Mở bằng Chế độ → STIVI; màn khởi động là hình nền chung của SPLAYER. Lần mở sau app vào thẳng STIVI cho đến khi bạn đổi chế độ.',
+      blocks: [
+        {
+          h: 'ĐIỀU KHIỂN KHI XEM KÊNH', rows: [
+            ['Phím số', 'Nhập số kênh để chuyển ngay.'],
+            ['Lên / Xuống', 'Chuyển kênh kế tiếp / trước đó.'],
+            ['Trái', 'Mở danh sách kênh.'],
+            ['Giữ OK', 'Mở menu: đổi chế độ (MUSIC, KARAOKE / YOUTUBE / STIVI), tải lại danh sách, chất lượng, bộ phát, tỷ lệ hình, hẹn giờ tắt, thông tin máy / nhật ký lỗi.'],
+            ['BACK', 'Đóng bảng đang mở; ở màn xem kênh thì thoát theo cách app hỏi.']
+          ]
+        },
+        {
+          h: 'ĐỔI CHẾ ĐỘ', steps: [
+            'Trong MUSIC hoặc YOUTUBE: bấm nút Chế độ, chọn STIVI.',
+            'Trong STIVI: giữ OK, chọn MUSIC, KARAOKE hoặc YOUTUBE ở đầu menu.'
+          ]
+        }
+      ]
     }
   ];
 })();

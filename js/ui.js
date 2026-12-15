@@ -2447,7 +2447,7 @@
     var body = mk('div');
     body.appendChild(mk('div', 'sec', 'CHẾ ĐỘ'));
     var d, first;
-    [['music', 'MUSIC, KARAOKE', 'note'], ['youtube', 'YOUTUBE', 'play']].forEach(function (m) {
+    [['music', 'MUSIC, KARAOKE', 'note'], ['youtube', 'YOUTUBE', 'play'], ['stivi', 'STIVI', 'tv']].forEach(function (m) {
       var sel = m[0] === 'music';                                  // dang o giao dien MUSIC, KARAOKE
       var row = navify(mk('div', 'catrow' + (sel ? ' sel' : ''), I(m[2]) + '<div class="n">' + m[1] + '</div>' + (sel ? I('check') : '')));
       on(row, 'click', function () {
