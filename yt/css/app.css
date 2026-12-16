@@ -302,3 +302,7 @@ body.old .chip,body.old .sug,body.old .ptag{font-size:30px}
 .grid.cols4 .card{width:calc(24.999% - 16px)}
 .grid.cols5 .card{width:calc(19.999% - 16px)}
 .grid.cols6 .card{width:calc(16.666% - 16px)}
+
+/* Nut phat ngau nhien (tron, chi icon) */
+body.old #nav .tabs .navitem.rndbtn{display:flex;align-items:center;justify-content:center;width:64px;height:64px;padding:0;border-radius:50%;background:#00897B;border-color:#00897B;color:#fff;flex-shrink:0}
+body.old #nav .tabs .navitem.rndbtn svg{display:block}

@@ -368,7 +368,30 @@
     if (/^[A-Za-z0-9_-]{11}$/.test(input.trim())) return { type: 'video', id: input.trim() };
     m = /[?&]list=([A-Za-z0-9_-]+)/.exec(input); if (m) return { type: 'playlist', id: m[1] };
     m = /\/channel\/(UC[A-Za-z0-9_-]+)/.exec(input); if (m) return { type: 'channel', id: m[1] };
+    m = /youtube\.com\/(@[^\/?#\s]+)/i.exec(input) || /^\s*(@[^\/?#\s]{2,})\s*$/.exec(input);
+    if (m) { var hd = m[1]; try { hd = decodeURIComponent(hd); } catch (e) { } return { type: 'handle', handle: hd }; }
     return null;
+  }
+
+  /** @tên-kênh -> mã kênh UC... : đọc trang kênh (GET), không được thì tìm kênh qua relay. Kết quả chắc chắn được nhớ lại. */
+  function resolveHandle(handle) {
+    var h = handle.charAt(0) === '@' ? handle : '@' + handle, key = h.toLowerCase(), cache = {};
+    try { cache = JSON.parse(localStorage.getItem('st.handles') || '{}') || {}; } catch (e) { cache = {}; }
+    if (cache[key]) return Promise.resolve(cache[key]);
+    function save(id) { cache[key] = id; try { localStorage.setItem('st.handles', JSON.stringify(cache)); } catch (e) { } return id; }
+    return getText('https://www.youtube.com/' + encodeURI(h)).then(function (t) {
+      var m = /<link rel="canonical" href="https:\/\/www\.youtube\.com\/channel\/(UC[\w-]{22})"/.exec(t) || /"externalId":"(UC[\w-]{22})"/.exec(t) || /"channelId":"(UC[\w-]{22})"/.exec(t) || /channel_id=(UC[\w-]{22})/.exec(t);
+      if (!m) throw new Error('khong doc duoc trang kenh');
+      return save(m[1]);
+    }).catch(function () {
+      return search(h, 'channel').then(function (p) {
+        var ch = p.items.filter(function (x) { return x.type === 'channel'; });
+        var exact = ch.filter(function (x) { return (x.subs || '').toLowerCase().indexOf(key) >= 0; })[0];
+        if (exact) return save(exact.id);
+        if (ch[0]) return ch[0].id;
+        throw new Error('Không tìm thấy kênh ' + h);
+      });
+    });
   }
 
   // ───────────── Streams (streams.rs: visionOS -> iOS, lấy HLS) ─────────────
@@ -545,6 +568,6 @@
     cfg: cfg, search: search, continueSearch: continueSearch, browseContinue: browseContinue, explore: explore, playlist: playlist,
     channel: channel, suggestions: suggestions, shortsFeed: shortsFeed, watchNext: watchNext, comments: comments, parseUrl: parseUrl,
     getStreams: getStreams, masterForQuality: masterForQuality, getText: getText, sponsorSegments: sponsorSegments, dearrow: dearrow, ryd: ryd,
-    channelRss: channelRss, fmtDuration: fmtDuration, compact: compact, SB_CATS: SB_CATS, EXPLORE: EXPLORE, defaultThumb: defaultThumb, sha256hex: sha256hex
+    resolveHandle: resolveHandle, channelRss: channelRss, fmtDuration: fmtDuration, compact: compact, SB_CATS: SB_CATS, EXPLORE: EXPLORE, defaultThumb: defaultThumb, sha256hex: sha256hex
   };
 })(window);
