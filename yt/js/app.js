@@ -407,10 +407,10 @@
     if (!S.old) return;
     try {
       if (localStorage.getItem('yp_seed_ch1')) return;
+      localStorage.setItem('yp_seed_ch1', '1');   // đánh dấu trước: mỗi máy chỉ thêm 1 lần duy nhất
       var cur = Lib.searches(), low = {}; cur.forEach(function (t) { low[t.toLowerCase()] = 1; });
       var add = SEED_CH.filter(function (h) { return !low[h.toLowerCase()]; });
       if (add.length) KS.set('shist', add.concat(cur).slice(0, 30));
-      localStorage.setItem('yp_seed_ch1', '1');
     } catch (e) { }
   }
   function holdMenu(title, opts) {
@@ -1855,7 +1855,8 @@
   document.body.classList.toggle('old', !!S.old);
   K.onPins = function () { if (mode === 'page' && !Ovl.isOpen() && !drop && !document.querySelector('.tabs :focus')) refreshTabs(); };
   seedChannels();
-  go(afterReload ? 'account' : S.old ? 'foryou' : 'trend', null, true);   // mở chế độ YouTube: mặc định chip Thịnh hành
+  go(afterReload ? 'account' : S.old ? 'foryou' : 'trend', null, true);
+  if (S.old && !afterReload) setTimeout(function () { Rand.start(); }, 700);   // mở app khi Old đã bật: phát ngẫu nhiên ngay   // mở chế độ YouTube: mặc định chip Thịnh hành
   try { PF.runPending(function (m) { toast(m, 4000); refreshNav(); }); } catch (e2) { }   // vừa đổi tài khoản / nhập mã xong -> làm nốt việc nhập mã đang chờ
   try { SY.start(); } catch (e3) { }
 })();
