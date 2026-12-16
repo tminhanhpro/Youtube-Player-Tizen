@@ -291,7 +291,7 @@
   function videoHold(v, play) {
     return function () {
       var pinned = v.channelId && Pin.has(v.channelId);
-      holdMenu(v.title, [['▶  Phát video', play], pinned ? ['Bỏ ghim kênh này', function () { unpin({ id: v.channelId, name: v.channel }); }] : ['📌  Ghim kênh này', function () { pinVideo(v); }]]);
+      holdMenu(v.title, [['▶  Phát video', play], pinned ? ['Bỏ ghim kênh này', function () { unpin({ id: v.channelId, name: v.channel }); }] : ['📌  Ghim kênh này', function () { pinVideo(v); }], ['🔎  Giống video này', function () { go('similar', v); }]]);
     };
   }
   // Nhấn OK: nhả ra = chọn, giữ 0,7 giây = mở menu
@@ -335,6 +335,24 @@
       tabs.appendChild(b);
     });
     if (curPage) setNavActive(curPage.name === 'channel' ? 'pin:' + curPage.arg : curPage.name);
+  }
+
+  // Video và kênh KHÁC có nội dung giống video đang chọn
+  function similar(v) {
+    var q = String(v.title || '').replace(/\(.*?\)|\[.*?\]|#\S+/g, ' ').split(/[|]/)[0].split(/\s+/).filter(Boolean).slice(0, 8).join(' ');
+    var none = function () { return []; };
+    return Promise.all([
+      YT.watchNext(v.id).then(function (w) { return { own: w.channel || {}, items: w.related.items }; }).catch(function () { return { own: {}, items: [] }; }),
+      q ? YT.search(q, 'video').then(function (p) { return p.items; }).catch(none) : []
+    ]).then(function (r) {
+      var ownId = v.channelId || r[0].own.id, ownName = v.channel || r[0].own.name, a = r[0].items, b = r[1], seen = {}, out = [];
+      seen[v.id] = 1;
+      for (var i = 0; i < Math.max(a.length, b.length); i++) [a[i], b[i]].forEach(function (x) {
+        if (!x || x.type !== 'video' || seen[x.id] || isShort(x) || (ownId && x.channelId === ownId) || (ownName && x.channel === ownName)) return;
+        seen[x.id] = 1; out.push(x);
+      });
+      return out.slice(0, 48);
+    });
   }
 
   var NAV = [['home', '⌂', 'Trang chủ'], ['search', '⌕', 'Tìm kiếm'], ['shorts', '▮', 'Shorts'], ['subs', '★', 'Đăng ký'], ['lib', '☰', 'Thư viện'], ['account', '☺', 'Tài khoản'], ['settings', '⚙', 'Cài đặt']];
@@ -615,6 +633,28 @@
     PAGES.foryou(root, arg);
   };
   PAGES.study = byId(6);
+  PAGES.similar = function (root, v) {
+    root.appendChild(el('div', 'ptag', 'Giống video: ' + (v.title || '')));
+    var l = loader(root);
+    similar(v).then(function (items) {
+      if (!l.parentNode || !pageEl.contains(l)) return;
+      root.removeChild(l);
+      if (!items.length) { root.appendChild(el('div', 'empty', 'Chưa tìm được kênh tương tự. Bấm BACK để quay lại.')); return; }
+      var seen = {}, chans = items.filter(function (x) { if (!x.channelId || !x.channel || seen[x.channelId]) return false; seen[x.channelId] = 1; return true; }).slice(0, 10);
+      if (chans.length) {
+        root.appendChild(el('h2', null, 'Kênh tương tự'));
+        var row = el('div', 'chips'); root.appendChild(row);
+        chans.forEach(function (x) {
+          var c = el('div', 'chip f', x.channel), open = function () { go('channel', x.channelId); }; c.tabIndex = -1; c._act = open;
+          c._hold = function () { var p = Pin.has(x.channelId); holdMenu(x.channel, [['Xem kênh', open], [p ? 'Bỏ ghim kênh này' : '📌  Ghim kênh này', function () { if (p) unpin({ id: x.channelId, name: x.channel }); else pinVideo(x); }]]); };
+          row.appendChild(c);
+        });
+        root.appendChild(el('h2', null, 'Video từ kênh khác'));
+      }
+      var g = el('div', 'grid'); root.appendChild(g); itemsToGrid(g, items, 0, items);
+      setTimeout(function () { focusEl(focusables(root)[0]); }, 30);
+    });
+  };
 
   /** Gợi ý không cần tài khoản (recommend.rs): video liên quan tới lịch sử + video mới từ kênh đã đăng ký. */
   function forYou() {
