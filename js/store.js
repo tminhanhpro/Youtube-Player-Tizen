@@ -13,6 +13,7 @@
       } catch (e) { return (key in mem) ? mem[key] : def; }
     },
     set: function (key, val) {
+      if (K.switching) return;      // dang doi tai khoan: khong ghi them gi (tranh du lieu tai khoan cu tran sang tai khoan moi)
       mem[key] = val;
       try { window.localStorage.setItem('yp_' + key, JSON.stringify(val)); } catch (e) { /* day bo nho */ }
     },
@@ -344,8 +345,10 @@
   function newestT(list) { var m = 0; arr(list).forEach(function (b) { if (b && b.t > m) m = b.t; }); return m; }
 
   var liveTimer = null;
+  function curPid() { try { var a = K.Profiles && K.Profiles.active ? K.Profiles.active() : null; return a ? a.id : ''; } catch (e) { return ''; } }
   function mirrorLiveNow() {
-    writeAll(F_LIVE, JSON.stringify({ t: Date.now(), favs: arr(store.get('favs', [])), favchans: arr(store.get('favchans', [])), favpls: arr(store.get('favpls', [])) }));
+    if (K.switching) return;
+    writeAll(F_LIVE, JSON.stringify({ t: Date.now(), p: curPid(), favs: arr(store.get('favs', [])), favchans: arr(store.get('favchans', [])), favpls: arr(store.get('favpls', [])) }));
   }
   function liveChanged() {
     if (liveTimer) clearTimeout(liveTimer);
@@ -440,7 +443,7 @@
           var best = null;
           rs.forEach(function (r) {
             var o = r.obj;
-            if (o && Array.isArray(o.favs) && Array.isArray(o.favchans) && Array.isArray(o.favpls) && (o.favs.length + o.favchans.length + o.favpls.length) && (!best || o.t > best.t)) best = o;
+            if (o && (o.p || '') === curPid() && Array.isArray(o.favs) && Array.isArray(o.favchans) && Array.isArray(o.favpls) && (o.favs.length + o.favchans.length + o.favpls.length) && (!best || o.t > best.t)) best = o;
           });
           if (best) { store.set('favs', best.favs); store.set('favchans', best.favchans); store.set('favpls', best.favpls); res.live = true; }
           stepBackups();

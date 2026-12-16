@@ -162,10 +162,12 @@ svg { display: block; fill: currentColor; }
 .qbtn:focus { border-width: 3px; }
 .qempty { font-size: 19px; color: var(--muted); padding: 20px 8px 0 8px; line-height: 1.35; }
 .qfoot { display: flex; align-items: center; margin-top: 8px; flex: 0 0 auto; }
-.qfoot .tot { flex: 1; font-size: 18px; color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.qfoot .tot { flex: 1; min-width: 0; font-size: 14px; line-height: 1.15; color: var(--muted); overflow: hidden; }
+.qfoot .paste { font-size: 19px; padding: 6px 9px; }
 .paste { font-size: 22px; font-weight: 700; color: var(--red); padding: 6px 14px; border-radius: 14px; border: 3px solid transparent; }
 .paste:focus { background: var(--focus); }
-.paste.save { color: #00C853; margin-right: 4px; }
+.paste.save { color: #00C853; margin-right: 2px; }
+.paste.clr { color: #FF5252; margin-right: 2px; }
 #favTabs { display: none; flex: 0 0 auto; margin: 2px 4px 8px 4px; }
 .ftab { flex: 1; height: 60px; margin-right: 12px; border-radius: 18px; background: var(--panel2); border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 800; white-space: nowrap; }
 .ftab:last-child { margin-right: 0; }

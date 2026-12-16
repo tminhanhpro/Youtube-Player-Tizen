@@ -337,6 +337,17 @@
     bump();
   };
 
+  /** Xoa het hang doi (bai dang phat giu nguyen). Tra ve so bai da xoa. */
+  C.clearQueue = function () {
+    var n = queue.length;
+    if (!n) return 0;
+    queue = []; shufflePick = null;
+    bump();
+    return n;
+  };
+  /** Ghi hang doi vao bo nho ngay (dung truoc khi doi tai khoan de hang doi duoc cat dung vao tai khoan dang dung). */
+  C.persistNow = function () { persist(); };
+
   C.prioritize = function (itemId) {
     var i = indexOfItem(itemId);
     if (i < 0) throw new K.ApiError(404, 'ITEM_NOT_FOUND', 'Item not found');

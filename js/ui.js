@@ -209,6 +209,8 @@
     q.innerHTML = '<div class="qhead"><div class="t">HÀNG ĐỢI TIẾP THEO</div><div class="cnt" id="queueCount">0 bài</div></div>' +
       '<div id="queueScroll" class="scroll"><div id="queueBox"></div></div>' +
       '<div class="qfoot"><div class="tot" id="queueTotal"></div></div>';
+    var clrQ = navify(mk('div', 'paste clr', 'Xoá hết')); clrQ.id = 'btnClearQ'; on(clrQ, 'click', clearQueueAll);
+    q.querySelector('.qfoot').appendChild(clrQ);
     var saveQ = navify(mk('div', 'paste save', 'Lưu')); saveQ.id = 'btnSaveQ'; on(saveQ, 'click', saveQueueList);
     q.querySelector('.qfoot').appendChild(saveQ);
     var paste = navify(mk('div', 'paste', 'Dán Link')); paste.id = 'btnPaste'; on(paste, 'click', showPasteLink);
@@ -1247,6 +1249,12 @@
             : 'Hàng đợi hiện tại (' + items.length + ' bài, gồm bài đang phát) chưa được lưu sẽ MẤT. Muốn giữ lại hãy bấm GIỮ LẠI rồi bấm Lưu trước.', go, 'PHÁT & THAY');
   }
   /** Bam "Luu" o hang doi: luu nguyen hang doi thanh 1 danh sach moi, ten theo ngay gio. */
+  function clearQueueAll() {
+    var n = C.queueItems().length;
+    if (!n) { toast('Hàng đợi đang trống'); return; }
+    confirmRemove('XOÁ HẾT HÀNG ĐỢI?', n + ' bài trong hàng đợi', 'Bài đang phát vẫn phát tiếp. Danh sách đã lưu trong Yêu thích không bị ảnh hưởng.',
+      function () { var k = C.clearQueue(); refreshQueue(); toast('Đã xoá hết ' + k + ' bài khỏi hàng đợi'); }, 'XOÁ HẾT');
+  }
   function saveQueueList() {
     var items = unsavedItems();
     if (!items.length) { toast('Chưa có bài nào đang phát hoặc trong hàng đợi để lưu'); return; }
