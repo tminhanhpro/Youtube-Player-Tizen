@@ -64,7 +64,7 @@
     rawSet.call(store, key, val);
     if (applying) return;
     for (var c in RAWKEY) if (RAWKEY[c] === key) { setTs(c, Date.now()); S.schedule(); return; }
-    if (key === 'hist' || key === 'played') S.schedule();
+    if (key === 'hist' || key === 'played' || key === 'ytpins') S.schedule();
   };
   function wrapClear(obj, key) {
     var o = obj && obj.clear; if (!o) return;
@@ -155,7 +155,7 @@
     COLLS.forEach(function (k) { c[k] = { ts: num(t[k]), d: toCanon(k, store.get(RAWKEY[k], [])) }; });
     arr(store.get('hist', [])).forEach(function (o) { if (o && K.ID_RE.test(str(o.i)) && num(o.n) > 0) hist.push(histOf(o)); });    // bai moi bat dau phat (n = 0) chua tinh la da nghe -> chua dong bo
     arr(store.get('played', [])).forEach(function (o) { if (o && K.ID_RE.test(str(o.i))) played.push(playedOf(o)); });
-    return { v: 2, t: Date.now(), c: c, hch: num(store.get('sync_hch', 0)), hcp: num(store.get('sync_hcp', 0)), rm: store.get('sync_rm', {}) || {}, hist: hist, played: played };
+    return { v: 2, t: Date.now(), pins: store.get('ytpins', {}) || {}, c: c, hch: num(store.get('sync_hch', 0)), hcp: num(store.get('sync_hcp', 0)), rm: store.get('sync_rm', {}) || {}, hist: hist, played: played };
   }
 
   /** Doc + lam sach ban tren may chu. Khong phai dinh dang v2 -> null (coi nhu chua co du lieu). */
@@ -166,7 +166,7 @@
     var hist = [], played = [];
     arr(j.hist).forEach(function (o) { if (o && o.i) hist.push(histOf(o)); });
     arr(j.played).forEach(function (o) { if (o && o.i) played.push(playedOf(o)); });
-    return { v: 2, t: num(j.t), c: c, hch: num(j.hch), hcp: num(j.hcp), rm: j.rm || {}, hist: hist, played: played };
+    return { v: 2, t: num(j.t), pins: j.pins || {}, c: c, hch: num(j.hch), hcp: num(j.hcp), rm: j.rm || {}, hist: hist, played: played };
   }
 
   /* ---------------------------------------------------------------- Gop */
@@ -264,6 +264,10 @@
         M.c[k] = { ts: r.ts, d: r.d };
       }
     });
+    var pins = {}, lp = L.pins || {}, rpn = (R && R.pins) || {};   // kênh ghim STube: gộp từng kênh, lần sửa mới hơn thắng
+    [lp, rpn].forEach(function (src) { for (var id in src) if (!pins[id] || num(src[id].t) > num(pins[id].t)) pins[id] = src[id]; });
+    var sig = function (m) { return Object.keys(m).sort().map(function (i) { return i + ':' + num(m[i].t) + ':' + (m[i].x ? 1 : 0); }).join(); };
+    M.pins = pins; plan.pins = sig(pins) !== sig(lp); if (sig(pins) !== sig(rpn)) plan.push = true;
     var rh = R ? R.hist : [], rp = R ? R.played : [];
     var hAll = mergeList(L.hist, rh, 'h:', M.hch, M.rm, true), pAll = mergeList(L.played, rp, 'p:', M.hcp, M.rm, false);
     M.hist = hAll.slice(0, HIST_CLOUD); M.played = pAll.slice(0, PLAYED_CLOUD);
@@ -271,7 +275,7 @@
     plan.histLocal = hAll.slice(0, HIST_LOCAL); plan.playedLocal = pAll.slice(0, PLAYED_LOCAL);
     plan.hist = !sameList(plan.histLocal, L.hist);
     plan.played = !sameList(plan.playedLocal, L.played);
-    plan.pulled = plan.hist || plan.played || COLLS.some(function (k) { return plan.apply[k]; });
+    plan.pulled = plan.pins || plan.hist || plan.played || COLLS.some(function (k) { return plan.apply[k]; });
     return { blob: M, plan: plan };
   }
   S._merge = merge; S._cleanRemote = cleanRemote; S._toCanon = toCanon; S._fromCanon = fromCanon; S._localBlob = localBlob;   // de kiem thu
@@ -285,6 +289,7 @@
       var t = {}; COLLS.forEach(function (k) { t[k] = M.c[k].ts; });
       rawSet.call(store, 'sync_ts', t);
       rawSet.call(store, 'sync_hch', M.hch); rawSet.call(store, 'sync_hcp', M.hcp); rawSet.call(store, 'sync_rm', M.rm);
+      if (plan.pins) rawSet.call(store, 'ytpins', M.pins);
       if (plan.hist) {
         var keep = [], have = {};
         plan.histLocal.forEach(function (e) { have[e.i] = 1; });
@@ -309,6 +314,7 @@
       } catch (e0) { }
     } finally { applying = false; }
     try { K.History.reload(); } catch (e) { }
+    try { if (plan.pins && K.onPins) K.onPins(); } catch (e4) { }
     if (!plan.pulled) return;                             // khong co gi moi tu TV khac: khong ve lai giao dien (tranh keo con tro)
     try { K.Home.clearCache(); } catch (e2) { }
     try { if (K.ctl && K.ctl.ev) K.ctl.ev.emit('favs'); } catch (e3) { }

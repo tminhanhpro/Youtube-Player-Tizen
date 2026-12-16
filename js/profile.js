@@ -15,7 +15,7 @@
   ];
   /* Khoa (khong co tien to yp_) thuoc ve tung profile */
   var FIXED = ['favs', 'favchans', 'favpls', 'hist', 'played', 'shist', 'shcnt', 'shslot', 'qslot', 'quick1', 'dislike1', 'cats2', 'catsEdmFirst',
-    'queue', 'resume', 'home_sug', 'ytlater', 'ytpos', 'synccode', 'sync_ts', 'sync_v2', 'sync_hch', 'sync_hcp', 'sync_rm', 'sync_pn'];
+    'queue', 'resume', 'home_sug', 'ytlater', 'ytpos', 'ytpins', 'ytpinseen', 'synccode', 'sync_ts', 'sync_v2', 'sync_hch', 'sync_hcp', 'sync_rm', 'sync_pn'];
   var PREFIX = ['home_'];
   var REG = 'yp_profiles', ACT = 'yp_profile_active', PEND = 'yp_pending_join';
 
