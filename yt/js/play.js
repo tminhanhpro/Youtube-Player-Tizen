@@ -48,7 +48,7 @@
     if (c.embed) body.context.thirdParty = { embedUrl: 'https://www.youtube.com/' };
     var h = { 'Content-Type': 'application/json', 'X-YouTube-Client-Name': c.id, 'X-YouTube-Client-Version': c.v };
     if (c.ua) h['User-Agent'] = c.ua;
-    return http('POST', API, { headers: h, body: JSON.stringify(body), timeout: 12000 }).then(function (r) {
+    return http('POST', API, { headers: h, body: JSON.stringify(body), timeout: 7000 }).then(function (r) {
       if (r.status < 200 || r.status >= 300) throw new Error('HTTP ' + r.status);
       return JSON.parse(r.text);
     });
@@ -68,7 +68,7 @@
   }
 
   function pickHls(master, maxH) {
-    return http('GET', master, { timeout: 10000 }).then(function (r) {
+    return http('GET', master, { timeout: 4000 }).then(function (r) {
       if (r.status < 200 || r.status >= 300) throw new Error('HTTP ' + r.status);
       var lines = r.text.split(/\r?\n/), best = null, i;
       for (i = 0; i < lines.length; i++) {
@@ -81,30 +81,57 @@
       }
       if (best && best.url.indexOf('http') !== 0) best = null;
       return best ? { url: best.url, height: best.height } : { url: master, height: 0 };
-    });
+    }).catch(function () { return { url: master, height: 0 }; });   // không đọc được danh sách chất lượng: đưa thẳng link master cho máy phát
   }
 
   var D = { trace: [] };
+  var rcache = {}, STAGGER = 900;
+  try { D.good = localStorage.getItem('st.goodClient') || ''; } catch (e) { D.good = ''; }
+  function attempt(videoId, c, maxH, preferProgressive) {
+    return ask(videoId, c).then(function (j) {
+      var ps = j.playabilityStatus || {};
+      if (ps.status && ps.status !== 'OK') throw new Error(ps.status + ' ' + (ps.reason || ''));
+      var sd = j.streamingData || {};
+      var prog = pickProgressive(sd, maxH);
+      if (sd.hlsManifestUrl && !(preferProgressive && prog)) return pickHls(sd.hlsManifestUrl, maxH).then(function (h) { h.hls = true; return h; });
+      if (prog) { prog.hls = false; return prog; }
+      throw new Error('khong co link phat');
+    });
+  }
+  /** Chạy các client gần như song song (client sau chỉ trễ 0,9 giây nếu client trước chưa trả lời); client nào xong trước và có link thì thắng. Client thắng lần trước được thử đầu tiên. */
+  function race(videoId, maxH, preferProgressive) {
+    return new Promise(function (resolve, reject) {
+      var order = CLIENTS.slice(), i = 0, pending = 0, done = false, lastErr = 'khong co luong', trace = [];
+      if (D.good) order.sort(function (a, b) { return (a.n === D.good ? 0 : 1) - (b.n === D.good ? 0 : 1); });
+      D.trace = trace;
+      function launch() {
+        if (done) return;
+        if (i >= order.length) { if (pending === 0) { done = true; reject(new Error(lastErr)); } return; }
+        var c = order[i++], timer = setTimeout(launch, STAGGER);
+        pending++;
+        attempt(videoId, c, maxH, preferProgressive).then(function (r) {
+          clearTimeout(timer); pending--;
+          if (done) return;
+          done = true; D.good = c.n; try { localStorage.setItem('st.goodClient', c.n); } catch (e) { }
+          resolve(r);
+        }, function (e) {
+          clearTimeout(timer); pending--;
+          lastErr = (e && e.message) || lastErr; trace.push(c.n + ': ' + lastErr);
+          launch();
+        });
+      }
+      launch();
+    });
+  }
   D.resolve = function (videoId, maxH, preferProgressive) {
-    var i = 0, lastErr = 'khong co luong';
-    D.trace = [];
-    function next() {
-      if (i >= CLIENTS.length) return Promise.reject(new Error(lastErr));
-      var c = CLIENTS[i++], cname = c.n;
-      return ask(videoId, c).then(function (j) {
-        var ps = j.playabilityStatus || {};
-        if (ps.status && ps.status !== 'OK') { lastErr = ps.status + ' ' + (ps.reason || ''); throw new Error(lastErr); }
-        var sd = j.streamingData || {};
-        var prog = pickProgressive(sd, maxH);
-        if (sd.hlsManifestUrl && !(preferProgressive && prog)) {
-          return pickHls(sd.hlsManifestUrl, maxH).then(function (h) { h.hls = true; return h; });
-        }
-        if (prog) { prog.hls = false; return prog; }
-        lastErr = 'khong co link phat'; throw new Error(lastErr);
-      }).then(null, function (e) { lastErr = e.message || lastErr; D.trace.push(cname + ': ' + lastErr); return next(); });
-    }
-    return next();
+    var key = videoId + '|' + maxH + '|' + (preferProgressive ? 1 : 0), hit = rcache[key];
+    if (hit && Date.now() - hit.at < 20 * 60 * 1000) return hit.p;   // đã lấy sẵn (prefetch) hoặc đang lấy
+    var p = race(videoId, maxH, preferProgressive);
+    rcache[key] = { at: Date.now(), p: p };
+    p.then(null, function () { if (rcache[key] && rcache[key].p === p) delete rcache[key]; });
+    return p;
   };
+  D.forget = function (videoId) { for (var k in rcache) if (k.indexOf(videoId + '|') === 0) delete rcache[k]; };
   D.hasAvplay = function () { return !!(window.webapis && window.webapis.avplay); };
   D.hasVideo = function () { var v = document.createElement('video'); return !!(v && v.canPlayType); };
 
@@ -315,7 +342,7 @@
     P.curKey = key; P.started = false; P.buffering = true; P.paused = false; P.pos = startSec || 0; P.dur = 0; P.quality = ''; P.lastError = '';
     stopDirect(); P._eng = null;
     if (P.iframe && P.ready) P._send({ cmd: 'stop' });
-    function giveUp(why, at) { loadIframe(videoId, key, at, why); }
+    function giveUp(why, at) { D.forget(videoId); loadIframe(videoId, key, at, why); }
     var pref = cfg.backend;
     if (pref === 'iframe') { loadIframe(videoId, key, startSec); return; }
     // YouTube chặn trực tiếp (mọi client 403) -> 10 phút tiếp theo bỏ qua, vào thẳng IFrame cho nhanh
@@ -350,6 +377,17 @@
       if (tr.length >= 3 && tr.every(function (t) { return /HTTP 403/.test(t); })) P.directDeadUntil = Date.now() + 10 * 60 * 1000;
       giveUp('resolve: ' + (e && e.message), startSec);
     });
+  };
+
+  /** Lấy sẵn link phát của video kế tiếp để chuyển bài gần như tức thì. */
+  P.prefetch = function (videoId) {
+    try {
+      if (!ID_RE.test(videoId) || (P.directDeadUntil && Date.now() < P.directDeadUntil)) return;
+      var cfg = P.settings(); if (cfg.backend === 'iframe') return;
+      var canAv = D.hasAvplay(), canVid = D.hasVideo(), first = (cfg.backend === 'video') ? 'video' : (canAv ? 'avplay' : (canVid ? 'video' : ''));
+      if (!first) return;
+      D.resolve(videoId, cfg.maxHeight, first === 'video').then(null, function () { });
+    } catch (e) { }
   };
 
   P.pause = function () { if (P.mode === 'iframe') P._cmd({ cmd: 'pause' }, true); else if (P._eng) P._eng.pause(); P.paused = true; };

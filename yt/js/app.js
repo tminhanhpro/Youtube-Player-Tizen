@@ -253,9 +253,21 @@
   // ───────────── Chế độ Old + kênh ghim ─────────────
   var Pin = {
     map: function () { var m = KS.get('ytpins', {}); return m && typeof m === 'object' && !Array.isArray(m) ? m : {}; },
-    list: function () { var m = Pin.map(); return Object.keys(m).filter(function (i) { return !m[i].x; }).map(function (i) { return { id: i, name: m[i].n || 'Kênh', avatar: m[i].a || '', t: m[i].t }; }).sort(function (a, b) { return a.t - b.t; }); },
+    // o = thứ tự do người dùng sắp xếp (chưa có thì theo thời điểm ghim), d = 1 nếu nằm trong thư mục
+    list: function () { var m = Pin.map(); return Object.keys(m).filter(function (i) { return !m[i].x; }).map(function (i) { return { id: i, name: m[i].n || 'Kênh', avatar: m[i].a || '', t: m[i].t, o: m[i].o != null ? m[i].o : m[i].t, d: m[i].d ? 1 : 0 }; }).sort(function (a, b) { return a.o - b.o; }); },
+    /** Dời kênh id lên/xuống d bước trong nhóm của nó (hàng chip hoặc thư mục). */
+    move: function (id, d, inFold) {
+      var all = Pin.list(), grp = all.filter(function (c) { return !!c.d === !!inFold; }), i = -1, k;
+      for (k = 0; k < grp.length; k++) if (grp[k].id === id) i = k;
+      var j = i + d; if (i < 0 || j < 0 || j >= grp.length) return false;
+      var pi = all.indexOf(grp[i]), pj = all.indexOf(grp[j]), tmp = all[pi]; all[pi] = all[pj]; all[pj] = tmp;
+      var m = Pin.map(), now = Date.now();
+      all.forEach(function (c, n) { var e = m[c.id]; if (e && e.o !== n * 10) { e.o = n * 10; e.t = now; } });   // t mới để đồng bộ giữa các máy
+      KS.set('ytpins', m); return true;
+    },
+    setFolder: function (id, on) { var m = Pin.map(); if (!m[id]) return; m[id].d = on ? 1 : 0; m[id].t = Date.now(); KS.set('ytpins', m); },
     has: function (id) { var p = Pin.map()[id]; return !!p && !p.x; },
-    set: function (c, on) { var m = Pin.map(), o = m[c.id] || {}; m[c.id] = { n: c.name || o.n || '', a: c.avatar || o.a || '', t: Date.now(), x: on ? 0 : 1 }; KS.set('ytpins', m); if (on) Pin.saw(c.id); },
+    set: function (c, on) { var m = Pin.map(), o = m[c.id] || {}; m[c.id] = { n: c.name || o.n || '', a: c.avatar || o.a || '', t: Date.now(), x: on ? 0 : 1, o: o.o, d: o.d }; KS.set('ytpins', m); if (on) Pin.saw(c.id); },
     saw: function (id) { var s = KS.get('ytpinseen', {}) || {}; s[id] = Date.now(); KS.set('ytpinseen', s); }
   };
   var rssC = {};
@@ -402,21 +414,69 @@
   })();
 
   /** Chế độ Old: thêm 1 lần các kênh sẵn vào lịch sử tìm kiếm (bấm vào là mở kênh). */
-  var SEED_CH = ['@Thonnumientrung678', '@beptreninhoi7795', '@Locnongthon', '@Anenkechuyen', '@HươngVịQuêHương', '@utvevuon'];
+  var SEED_BATCHES = [
+    ['yp_seed_ch1', ['@Thonnumientrung678', '@beptreninhoi7795', '@Locnongthon', '@Anenkechuyen', '@HươngVịQuêHương', '@utvevuon']],
+    ['yp_seed_ch2', ['@AmThucMeLam']]
+  ];
   function seedChannels() {
     if (!S.old) return;
-    try {
-      if (localStorage.getItem('yp_seed_ch1')) return;
-      localStorage.setItem('yp_seed_ch1', '1');   // đánh dấu trước: mỗi máy chỉ thêm 1 lần duy nhất
-      var cur = Lib.searches(), low = {}; cur.forEach(function (t) { low[t.toLowerCase()] = 1; });
-      var add = SEED_CH.filter(function (h) { return !low[h.toLowerCase()]; });
-      if (add.length) KS.set('shist', add.concat(cur).slice(0, 30));
-    } catch (e) { }
+    SEED_BATCHES.forEach(function (b) {
+      try {
+        if (localStorage.getItem(b[0])) return;
+        localStorage.setItem(b[0], '1');   // đánh dấu trước: mỗi máy chỉ thêm 1 lần duy nhất cho mỗi đợt
+        var cur = Lib.searches(), low = {}; cur.forEach(function (t) { low[t.toLowerCase()] = 1; });
+        var add = b[1].filter(function (h) { return !low[h.toLowerCase()]; });
+        if (add.length) KS.set('shist', add.concat(cur).slice(0, 30));
+      } catch (e) { }
+    });
   }
   function holdMenu(title, opts) {
     var root = Ovl.open('holdovl', 0), box = el('div', 'holdbox'); root.appendChild(box); box.appendChild(el('div', 'holdt', title));
     opts.filter(Boolean).concat([['Đóng', function () {}]]).forEach(function (o) { var b = el('div', 'holdrow f', o[0]); b.tabIndex = -1; b._act = pick(o[1]); b.addEventListener('click', b._act); box.appendChild(b); });
     setTimeout(function () { focusEl(focusables(box)[0]); }, 30);
+  }
+  // ── Sắp xếp kênh ghim + thư mục ──
+  var moving = null;   // { id } khi đang dời vị trí 1 chip ở hàng chip
+  function chipEl(id) { return document.querySelector('.tabs [data-nav="pin:' + id + '"]'); }
+  function startMoving(id) { moving = { id: id }; toast('↔ Bấm ◀ ▶ để dời kênh, OK để xong', 5000); refreshTabs(); focusEl(chipEl(id)); }
+  function moveKey(e) {
+    var k = e.keyCode, id = moving.id, d = (k === KEY.LEFT || k === KEY.UP) ? -1 : (k === KEY.RIGHT || k === KEY.DOWN) ? 1 : 0;
+    if (d) { if (Pin.move(id, d, false)) { refreshTabs(); focusEl(chipEl(id)); } return; }
+    if (k === KEY.ENTER || k === KEY.BACK || k === KEY.ESC || k === KEY.BS) { moving = null; refreshTabs(); focusEl(chipEl(id)); toast('Đã lưu vị trí kênh', 1800); }
+  }
+  function pinHold(c, open) {
+    return function () {
+      holdMenu(c.name, [['Xem kênh', open], ['↔  Dời vị trí', function () { startMoving(c.id); }],
+        ['📁  Cho vào thư mục', function () { Pin.setFolder(c.id, true); refreshTabs(); toast('📁 Đã cho “' + c.name + '” vào thư mục', 2500); focusEl(document.querySelector('.tabs [data-nav="folder"]')); }],
+        ['Bỏ ghim kênh này', function () { unpin(c); }]]);
+    };
+  }
+  function openFolder(focusId, movingId) {
+    var items = Pin.list().filter(function (c) { return c.d; });
+    if (!items.length) return;
+    var root = Ovl.open('holdovl', 0), box = el('div', 'holdbox foldbox'), rows = {}; root.appendChild(box);
+    box.appendChild(el('div', 'holdt', movingId ? '↕ Bấm ▲ ▼ để dời, OK để xong' : '📁 Kênh đã ghim  ·  giữ OK để sắp xếp'));
+    var list = el('div', 'foldlist'); box.appendChild(list);
+    items.forEach(function (c) {
+      var b = el('div', 'holdrow f foldrow' + (movingId === c.id ? ' mv' : '')); b.tabIndex = -1; rows[c.id] = b;
+      if (c.avatar) { var im = el('img'); im.src = c.avatar; b.appendChild(im); }
+      b.appendChild(el('span', 'fn', c.name));
+      b._act = function () { if (movingId) { openFolder(c.id); return; } Ovl.close(); stack = []; go('channel', c.id, true); };
+      if (!movingId) b._hold = function () {
+        holdMenu(c.name, [['Xem kênh', function () { stack = []; go('channel', c.id, true); }],
+          ['↕  Dời vị trí', function () { openFolder(c.id, c.id); }],
+          ['📤  Đưa ra hàng chip', function () { Pin.setFolder(c.id, false); refreshTabs(); toast('Đã đưa “' + c.name + '” ra ngoài', 2500); if (Pin.list().some(function (x) { return x.d; })) openFolder(); else focusEl(chipEl(c.id)); }],
+          ['Bỏ ghim kênh này', function () { unpin(c); }]]);
+      };
+      b.addEventListener('click', b._act); list.appendChild(b);
+    });
+    if (movingId) Ovl.hook = function (e) {
+      var k = e.keyCode, d = (k === KEY.UP || k === KEY.LEFT) ? -1 : (k === KEY.DOWN || k === KEY.RIGHT) ? 1 : 0;
+      if (d) { if (Pin.move(movingId, d, true)) openFolder(movingId, movingId); return true; }
+      if (k === KEY.ENTER) { openFolder(movingId); return true; }
+      return false;
+    };
+    setTimeout(function () { focusEl(rows[focusId] || focusables(box)[0]); }, 30);
   }
   function chanHold(c, open) { return function () { holdMenu(c.name, [['Xem kênh', open], ['Bỏ ghim kênh này', function () { unpin(c); }]]); }; }
   function videoHold(v, play) {
@@ -446,7 +506,7 @@
     var a = document.activeElement, now = Date.now();
     if (locked && now - locked < 1000) { locked = now; e.preventDefault(); e.stopImmediatePropagation(); return; }
     locked = 0;
-    if (mode !== 'page' || Ovl.isOpen() || !a || !a._hold) return;
+    if (moving || mode !== 'page' || (Ovl.isOpen() && !Ovl.has(a)) || !a || !a._hold) return;
     e.preventDefault(); e.stopImmediatePropagation();
     if (!hold) hold = { el: a, t: setTimeout(function () { hold = null; locked = Date.now(); if (document.activeElement === a) a._hold(); }, 700) };
   }, true);
@@ -463,15 +523,18 @@
     if (S.old) { var rb = el('div', 'navitem f rndbtn'); rb.tabIndex = -1; rb.setAttribute('data-nav', 'rnd'); rb.innerHTML = rndIcon(38); rb._act = function () { Rand.start(); }; tabs.appendChild(rb); }
     var l = [['home', 'Trang chủ'], ['trend', 'Thịnh hành'], ['foryou', 'Dành cho bạn'], ['fav', 'Yêu thích'], ['music', 'Âm nhạc'], ['cartoon', 'Hoạt hình'], ['game', 'Trò chơi'],
       ['news', 'Tin tức'], ['tech', 'Công nghệ'], ['live', 'Trực tiếp'], ['study', 'Học tập'], ['subs', 'Đăng ký'], ['lib', 'Thư viện'], ['settings', 'Cài đặt']];
-    if (S.old) l = [l[0], l[2], l[3]].concat(Pin.list().map(function (c) { return ['pin:' + c.id, c.name, c]; }), l.slice(11));
+    if (S.old) {
+      var pl = Pin.list(), fl = pl.filter(function (c) { return c.d; });
+      l = [l[0], l[2], l[3]].concat(fl.length ? [['folder', '📁 Thư mục (' + fl.length + ')']] : [], pl.filter(function (c) { return !c.d; }).map(function (c) { return ['pin:' + c.id, c.name, c]; }), l.slice(11));
+    }
     l.forEach(function (n) {
-      var c = n[2], b = el('div', 'navitem f pill' + (c ? ' pin' : ''), c ? '' : n[1]); b.tabIndex = -1; b.setAttribute('data-nav', n[0]);
-      var open = function () { stack = []; if (c) go('channel', c.id, true); else go(n[0], null, true); };
+      var c = n[2], b = el('div', 'navitem f pill' + (c ? ' pin' : '') + (c && moving && moving.id === c.id ? ' mv' : ''), c ? '' : n[1]); b.tabIndex = -1; b.setAttribute('data-nav', n[0]);
+      var open = function () { if (n[0] === 'folder') { openFolder(); return; } stack = []; if (c) go('channel', c.id, true); else go(n[0], null, true); };
       b._act = open;
       if (c) {
         if (c.avatar) { var im = el('img'); im.src = c.avatar; b.appendChild(im); }
         b.appendChild(el('span', 'pn', c.name)); b.appendChild(el('span', 'nw', 'Mới'));
-        b._hold = chanHold(c, open); markNew(b, c.id);
+        b._hold = pinHold(c, open); markNew(b, c.id);
       }
       tabs.appendChild(b);
     });
@@ -561,7 +624,7 @@
     var root = null, timer = null, prev = null;
     function close() {
       if (!root) return;
-      clearTimeout(timer); if (root.parentNode) root.parentNode.removeChild(root); root = null;
+      clearTimeout(timer); Ovl.hook = null; if (root.parentNode) root.parentNode.removeChild(root); root = null;
       if (prev && document.body.contains(prev)) focusEl(prev); prev = null;
     }
     function open(cls, ms) {
@@ -572,6 +635,7 @@
     function touch(ms) { if (ms) Ovl.ms = ms; clearTimeout(timer); if (Ovl.ms) timer = setTimeout(close, Ovl.ms); }
     function key(e) {
       var k = e.keyCode; touch();
+      if (Ovl.hook && Ovl.hook(e)) return;
       if (k === KEY.BACK || k === KEY.ESC || k === KEY.BS || k === KEY.CHUP || k === KEY.CHDOWN || k === 33 || k === 34 || k === KEY.RED) { close(); return; }
       var dir = k === KEY.LEFT ? 'left' : k === KEY.RIGHT ? 'right' : k === KEY.UP ? 'up' : k === KEY.DOWN ? 'down' : null;
       if (dir) { move(root, dir); return; }
@@ -1475,6 +1539,7 @@
       Play.load(item.id, st.seekTo);
       pinNext();
       Lib.resetCur(); histSave(st.seekTo, 0); randTop();
+      setTimeout(function () { if (st && st.item === item) { var nx = peekNext(); if (nx) Play.prefetch(nx.id); } }, 3000);   // lấy sẵn link bài kế tiếp
       if (S.sponsorblock) YT.sponsorSegments(item.id, S.sbCats).then(function (l) { if (st && st.item.id === item.id) { sb = l; sbDrawn = false; } }).catch(function () {});
       // Thông tin / video liên quan: nếu không tải được thì chỉ mất phần thông tin, video vẫn phát
       YT.watchNext(item.id).then(function (w) {
@@ -1802,6 +1867,7 @@
       e.preventDefault(); Ovl.key(e); return;
     }
     if (mode !== 'page') { if (Player.key(e)) { e.preventDefault(); } return; }
+    if (moving) { e.preventDefault(); moveKey(e); return; }
     var a = document.activeElement;
     if (k === KEY.CHUP || k === KEY.CHDOWN || k === KEY.RED || k === 33 || k === 34) { e.preventDefault(); if (a && a.tagName === 'INPUT') { try { a.blur(); } catch (x) {} } openQuickBar(); return; }
     if (drop) {

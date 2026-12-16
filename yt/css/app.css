@@ -306,3 +306,11 @@ body.old .chip,body.old .sug,body.old .ptag{font-size:30px}
 /* Nut phat ngau nhien (tron, chi icon) */
 body.old #nav .tabs .navitem.rndbtn{display:flex;align-items:center;justify-content:center;width:64px;height:64px;padding:0;border-radius:50%;background:#00897B;border-color:#00897B;color:#fff;flex-shrink:0}
 body.old #nav .tabs .navitem.rndbtn svg{display:block}
+
+/* Thu muc kenh ghim + sap xep */
+.foldbox{max-width:900px}
+.foldlist{max-height:560px;overflow-y:auto}
+.foldrow{display:flex;align-items:center;margin-bottom:10px}
+.foldrow img{width:48px;height:48px;border-radius:50%;margin-right:18px;object-fit:cover;flex-shrink:0}
+.foldrow .fn{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.foldrow.mv,body.old #nav .tabs .navitem.mv{box-shadow:0 0 0 4px #FFB300;background:#FB8C00!important;color:#fff}
