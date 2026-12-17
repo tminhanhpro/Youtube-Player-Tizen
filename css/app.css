@@ -608,3 +608,10 @@ body.dark #nowPanel { background: var(--rnow); border: 3px solid var(--rim); pad
 #btnRow2 .circle-btn.big { width: 58px; height: 58px; flex: 0 0 58px; border-radius: 29px; }
 #btnRow2 .circle-btn.big svg { width: 29px; height: 29px; }
 #btnRow2 .circle-btn.big .kico { width: 36px; height: 36px; }
+
+/* Nut VIEN THUOC (pill): vien sang xanh duong bam sat dung vien nut, khong loang / khong toa sang ra ngoai */
+.pill:focus, .hchip:focus, .kbchip:focus, .tpchip:focus, .fchip:focus, .chip-net:focus, .pfbtn:focus, .karaoke:focus, .navitem:focus,
+[data-nav].pill:focus, [data-nav].hchip:focus, [data-nav].kbchip:focus, [data-nav].tpchip:focus, [data-nav].fchip:focus, [data-nav].pfbtn:focus, [data-nav].karaoke:focus {
+  border-color: #00E5FF !important; box-shadow: inset 0 0 0 2px #00E5FF !important;
+}
+#searchField.focus { border-color: #00E5FF !important; box-shadow: inset 0 0 0 2px #00E5FF !important; }
