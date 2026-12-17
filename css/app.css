@@ -528,6 +528,7 @@ body.noq #queuePanel { display: none; }
 
 /* ===== v44b: nut Karaoke dang BAT ===== */
 .circle-btn.shbtn.kon { background: #FF1744 !important; border-color: #fff; box-shadow: 0 0 0 3px rgba(255,23,68,.45); }
+.circle-btn.rndbtn.kon { background: #FF1744 !important; border-color: #fff; box-shadow: 0 0 0 3px rgba(255,23,68,.45); }
 .circle-btn.kbtn.kon { background: #FF1744 !important; border-color: #fff; box-shadow: 0 0 0 3px rgba(255,23,68,.45); }
 
 /* icon Karaoke (micro + not nhac) dung anh img/karaoke.png lam mat na, lay mau chu cua nut */
@@ -602,3 +603,8 @@ body.dark #nowPanel { background: var(--rnow); border: 3px solid var(--rim); pad
 .gscroll .grow .gico.gglyph { width: 54px; min-width: 54px; padding: 0; font-size: 28px; }
 .gscroll .grow .gico.gimg { background: transparent; border: 0; width: 78px; flex-basis: 78px; }
 .gscroll .grow .gico.gimg img { height: 44px; width: auto; }
+
+/* Hang nut duoi co 7 nut (them nut Ngau nhien): thu nho nhe de khong tran khung */
+#btnRow2 .circle-btn.big { width: 58px; height: 58px; flex: 0 0 58px; border-radius: 29px; }
+#btnRow2 .circle-btn.big svg { width: 29px; height: 29px; }
+#btnRow2 .circle-btn.big .kico { width: 36px; height: 36px; }

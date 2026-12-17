@@ -151,6 +151,7 @@
     cbtn('btnPlayed1', 'history', '#EF6C00', showPlayed);                                                             // ban sao nut Da phat
     cbtn('btnFs1', null, '#00695C', cycleFsSec, '<span class="fsn"></span><span class="fsu"></span>').classList.add('fsb');  // ban sao nut so giay tu phong lon
     cbtn('btnKara1', null, '#8E24AA', toggleKaraokeFromTv, '<span class="kico"></span>').classList.add('kbtn');                                  // Karaoke: bat/tat tu them chu karaoke khi tim
+    cbtn('btnRnd1', 'dice', '#00ACC1', playRandom).classList.add('rndbtn');                                          // Phat ngau nhien vo han (giong STUBE Old)
     cbtn('btnOff', 'power', '#455A64', screenOff);
     var fb2 = mk('div'); fb2.id = 'fltBar'; cr.appendChild(fb2);
 
@@ -304,6 +305,7 @@
     /* Hang nut 2: Nhac trong may | Tai xuong | QR | Cai dat | Giao dien (truoc day o thanh tren cung) */
     var br2 = mk('div', 'brow'); br2.id = 'btnRow2';
     bbtn(br2, 'btnKara2', null, '#8E24AA', toggleKaraokeFromTv, '<span class="kico"></span>', 'kbtn');
+    bbtn(br2, 'btnRnd2', 'dice', '#00ACC1', playRandom, '', 'rndbtn');
     bbtn(br2, 'btnLocal', 'folder', '#2E7D32', showLocal);
     bbtn(br2, 'btnDl', 'download', '#00897B', showDownloads, '<span class="badge" id="dlBadge" hidden>0</span>');
     bbtn(br2, 'btnQr', 'qr', '#0277BD', showQr, '', 'sqb');
@@ -1924,6 +1926,30 @@
     });
   }
 
+  /** Phat NGAU NHIEN (nut RND, giong STUBE Old): tron bai hay nghe + Yeu thich, phat vo han (het thi tu tron them). */
+  function randomMix(have) {
+    var skip = {}; (have || []).forEach(function (i) { skip[i] = 1; });
+    var all = K.Home.mix(favs, 400), fresh = all.filter(function (h) { return !skip[h.videoId]; });
+    return fresh.length ? fresh : all;
+  }
+  function playRandom() {
+    var list = randomMix().slice(0, 60);
+    if (!list.length) { toast('Chưa có bài nào để phát ngẫu nhiên. Hãy nghe vài bài hoặc thêm Yêu thích trước.', 4000); return; }
+    confirmReplace('Phát ngẫu nhiên', function () {
+      var n = C.randomPlay(list);
+      toast(n > 0 ? '🎲 Phát ngẫu nhiên · tự trộn thêm khi hết' : 'Không tạo được danh sách ngẫu nhiên');
+    });
+  }
+  C.onRandRefill = function () {
+    var have = C.queueItems().map(function (q) { return q.videoId; });
+    var cur = C.currentItem(); if (cur) have.push(cur.videoId);
+    C.addMany(randomMix(have).slice(0, 40), 'TV');
+  };
+  function renderRandom(on_) {
+    var l = document.querySelectorAll('.rndbtn');
+    for (var i = 0; i < l.length; i++) l[i].classList.toggle('kon', !!on_);
+  }
+
   /** Hang "Mix cua toi" + "Tim nhanh": nam tren cung Trang chu va cung hien tren dau ket qua tim kiem de bam LEN la toi (khong phai ve Trang chu). */
   var qbarSig = '', lastQuickName = '';
   function buildQuickBar(c) {
@@ -3391,7 +3417,7 @@
       body.appendChild(b); return b;
     }
     center = put('search', '#0277BD', null, function () { var f = $('searchEt'); if (f) N.focus(f); });          // giua: Tim kiem
-    var A = 360 / 9;                                    // 9 nut quanh o giua, deu nhau
+    var A = 360 / 10;                                   // 10 nut quanh o giua, deu nhau
     put('home', '#3949AB', -90, goHomeScreen);                       // tren
     put('heart', '#D81B60', -90 + A, showFavorites);
     put('history', '#EF6C00', -90 + 2 * A, showPlayed);
@@ -3403,9 +3429,11 @@
       var on_ = C.toggleShuffle();
       toast(on_ ? 'Phát NGẪU NHIÊN trong hàng đợi: BẬT' : 'Phát ngẫu nhiên: TẮT (phát theo thứ tự)');
     }).classList.add('shbtn');
-    put('power', '#455A64', -90 + 8 * A, screenOff);
+    put('dice', '#00ACC1', -90 + 8 * A, playRandom).classList.add('rndbtn');                 // Phat ngau nhien vo han
+    put('power', '#455A64', -90 + 9 * A, screenOff);
     if (C.karaoke()) center.parentNode.querySelector('.kon0').classList.add('kon');
     if (C.shuffle()) center.parentNode.querySelector('.shbtn').classList.add('kon');
+    if (C.randomOn()) center.parentNode.querySelector('.rndbtn').classList.add('kon');
     d = sheet(body, { width: SZ, drop: { x: cx - SZ / 2, y: cy - SZ / 2 }, focus: center, onClose: function () { clearTimeout(timer); } });
     d.el.className += ' qradsheet';
     timer = setTimeout(function () { d.close(); }, 10000);
@@ -3497,7 +3525,7 @@
       K.FavBackup.check(function () { if (favMode) updateFavInfo(); });
     });
     buildStatic();
-    renderRepeat(0); renderShuffle(C.shuffle()); renderKaraokeBtn(C.karaoke());
+    renderRepeat(0); renderShuffle(C.shuffle()); renderKaraokeBtn(C.karaoke()); renderRandom(C.randomOn());
     C.ev.on('ui', renderUi);
     C.ev.on('search', renderSearch);
     C.ev.on('karaoke', renderKaraokeBtn);
@@ -3510,6 +3538,7 @@
     });
     C.ev.on('repeat', renderRepeat);
     C.ev.on('shuffle', renderShuffle);
+    C.ev.on('rand', renderRandom);
     C.ev.on('reaction', function (id) { K.fx.fire(id); });
     C.ev.on('message', function (m) { K.fx.message(m.sender, m.text); });
     C.ev.on('volume', showVolume);

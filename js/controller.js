@@ -49,6 +49,7 @@
   var favVersion = 0;
   var karaoke = false;
   var repeatMode = 0;
+  var randOn = false;                              // Phat NGAU NHIEN vo han (nut RND): het bai thi tu tron them bai moi
   var shuffleOn = false, shufflePick = null;       // Ngau nhien: bai ke tiep la 1 bai BAT KY trong hang doi (khong theo thu tu)
   var searchReq = 0;
   var lastItemId = null;
@@ -183,6 +184,15 @@
   C.setKaraoke = function (on) { karaoke = !!on; ev.emit('karaoke', karaoke); };
   C.repeatMode = function () { return repeatMode; };
   C.shuffle = function () { return shuffleOn; };
+  C.randomOn = function () { return randOn; };
+  C.onRandRefill = null;                           // giao dien gan ham tron them bai (khi hang doi con it)
+  /** Phat ngau nhien vo han: thay hang doi bang danh sach da tron, sau do tu noi them khi con < 4 bai. Tra ve so bai (0 = khong co bai). */
+  C.randomPlay = function (hits) {
+    var n = C.replaceQueue(hits, 'TV');
+    randOn = n > 0; ev.emit('rand', randOn);
+    return n;
+  };
+  C.randomStop = function () { if (randOn) { randOn = false; ev.emit('rand', false); } };
   C.toggleShuffle = function () { shuffleOn = !shuffleOn; shufflePick = null; ev.emit('shuffle', shuffleOn); return shuffleOn; };
   /** Bai trong hang doi se duoc phat ke tiep: dau hang doi, hoac (khi bat Ngau nhien) 1 bai bat ky da boc san de hien dung ten bai tiep theo. */
   function queuePeek() {
@@ -275,6 +285,7 @@
 
   /** Thay ca hang doi bang danh sach moi va phat bai dau ngay lap tuc. Tra ve so bai (0 = khong co bai hop le, hang doi giu nguyen). */
   C.replaceQueue = function (hits, addedBy) {
+    C.randomStop();
     var seen = {}, list = [];
     for (var i = 0; i < hits.length && list.length < QUEUE_MAX; i++) {
       var h = hits[i];
@@ -446,6 +457,7 @@
     var next = null;
     if (queue.length) { next = queuePeek(); queue.splice(queue.indexOf(next), 1); shufflePick = null; }
     else next = seedNext();
+    if (randOn && queue.length < 4 && C.onRandRefill) { try { C.onRandRefill(); } catch (e) { } }
     if (!next) {
       current = null; state = 'IDLE'; iframePos = 0; iframeDur = 0;
       P.stop();
