@@ -265,6 +265,12 @@
       all.forEach(function (c, n) { var e = m[c.id]; if (e && e.o !== n * 10) { e.o = n * 10; e.t = now; } });   // t mới để đồng bộ giữa các máy
       KS.set('ytpins', m); return true;
     },
+    folderMeta: function () { var f = Pin.map()._folder || {}; return { n: f.n || 'Thư mục', fo: f.fo | 0 }; },
+    setFolderMeta: function (patch) { var m = Pin.map(), f = Pin.folderMeta(); if (patch.n != null) f.n = patch.n; if (patch.fo != null) f.fo = patch.fo; m._folder = { n: f.n, fo: f.fo, t: Date.now(), x: 1 }; KS.set('ytpins', m); },   // x:1 để không bị coi là kênh; vẫn đồng bộ giữa các máy
+    moveFolder: function (d) {
+      var f = Pin.folderMeta(), cnt = Pin.list().filter(function (c) { return !c.d; }).length, nf = Math.max(0, Math.min(cnt, Math.min(f.fo, cnt) + d));
+      if (nf === Math.min(f.fo, cnt)) return false; Pin.setFolderMeta({ fo: nf }); return true;
+    },
     setFolder: function (id, on) { var m = Pin.map(); if (!m[id]) return; m[id].d = on ? 1 : 0; m[id].t = Date.now(); KS.set('ytpins', m); },
     has: function (id) { var p = Pin.map()[id]; return !!p && !p.x; },
     set: function (c, on) { var m = Pin.map(), o = m[c.id] || {}; m[c.id] = { n: c.name || o.n || '', a: c.avatar || o.a || '', t: Date.now(), x: on ? 0 : 1, o: o.o, d: o.d }; KS.set('ytpins', m); if (on) Pin.saw(c.id); },
@@ -302,12 +308,17 @@
     function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
     function okVid(x) { return !!x && x.type === 'video' && K.ID_RE.test(x.id || '') && !x.live && !isShort(x); }
     function lim(p) { return new Promise(function (res) { var t = setTimeout(function () { res([]); }, 9000); p.then(function (l) { clearTimeout(t); res(l); }, function () { clearTimeout(t); res([]); }); }); }
+    // Danh sách video của từng kênh được nhớ trên máy: bấm phát ngẫu nhiên là có ngay, không phải chờ mạng
+    function loadDisk() { try { return JSON.parse(localStorage.getItem('st.rndcache') || '{}') || {}; } catch (e) { return {}; } }
+    function saveDisk(id, items) { try { var d = loadDisk(); d[id] = { at: Date.now(), items: items.slice(0, 40) }; localStorage.setItem('st.rndcache', JSON.stringify(d)); } catch (e) { } }
+    function diskItems(d, c) { var e = d[c.id]; return e && e.items && Date.now() - e.at < 14 * 864e5 ? e.items.filter(okVid) : []; }
     function chanList(c) {
       var e = cache[c.id];
       if (e && Date.now() - e.at < TTL) return e.p;
       var p = YT.channel(c.id).then(function (r) { return r.items; })
         .catch(function () { return YT.channelRss(c.id).then(function (r) { return r.items; }); })
         .then(function (l) { l.forEach(function (x) { x.channel = x.channel || c.name; x.channelId = c.id; }); return l.filter(okVid); })
+        .then(function (l) { if (l.length) saveDisk(c.id, l); return l; })
         .catch(function () { delete cache[c.id]; return []; });
       cache[c.id] = { at: Date.now(), p: p };
       return p;
@@ -340,7 +351,10 @@
       var my = ++token, sess = { id: my, more: more };
       toast('Đang trộn video…', 9000);
       var jobs = pins.map(function (c) { return lim(chanList(c)); });
-      var firstP = new Promise(function (res) {
+      var disk = loadDisk(), local = [favs];
+      pins.forEach(function (c) { local.push(diskItems(disk, c)); });
+      var qLocal = interleave(local, {});
+      var firstP = qLocal.length ? Promise.resolve(null) : new Promise(function (res) {
         var left = jobs.length + (favs.length ? 1 : 0), done = false;
         function got(l) { if (done) return; if (l.length) { done = true; res(l); } else if (--left <= 0) { done = true; res([]); } }
         if (favs.length) got(favs);
@@ -348,10 +362,11 @@
       });
       firstP.then(function (l) {
         if (my !== token) return;
-        var q = interleave([l], {});
+        var q = l ? interleave([l], {}) : qLocal;
         if (!q.length) { toast('Không lấy được video (kiểm tra mạng rồi thử lại)', 4000); return; }
         toast('Phát ngẫu nhiên', 1800);
         Player.open(q[0], q, 0, { rand: sess });
+        if (q[1]) Play.prefetch(q[1].id);   // lấy sẵn link bài thứ 2 song song với bài đầu
         Promise.all(jobs).then(function (ls) {   // đủ các kênh rồi thì trộn lại phần phía sau cho đều
           if (my !== token) return;
           ls.push(favList());
@@ -401,7 +416,8 @@
           var skip = {}; queue.slice(-40).forEach(function (x) { skip[x.id] = 1; });
           return lim(chanDeep(c)).then(function (l) { var o = interleave([l], skip); return o.length ? o : interleave([l], {}); });
         } };
-        return lim(chanList(c)).then(function (l) {
+        var dl = diskItems(loadDisk(), c);
+        return (dl.length ? Promise.resolve(dl) : lim(chanList(c))).then(function (l) {
           if (my !== token) return;
           toast('Phát kênh ' + (c.name || ''), 2500);
           var vv = v; if (!vv.channelId) { vv.channelId = c.id; vv.channel = vv.channel || c.name; }
@@ -438,11 +454,22 @@
   // ── Sắp xếp kênh ghim + thư mục ──
   var moving = null;   // { id } khi đang dời vị trí 1 chip ở hàng chip
   function chipEl(id) { return document.querySelector('.tabs [data-nav="pin:' + id + '"]'); }
+  function folderEl() { return document.querySelector('.tabs [data-nav="folder"]'); }
+  function startMovingFolder() { moving = { folder: 1 }; toast('↔ Bấm ◀ ▶ để dời thư mục, OK để xong', 5000); refreshTabs(); focusEl(folderEl()); }
+  function renameFolder() {
+    popForm({ title: 'Đổi tên thư mục', fields: [{ label: 'Tên thư mục', value: Pin.folderMeta().n, max: 24 }], ok: 'Lưu',
+      onOk: function (v) { var n = String(v[0] || '').replace(/^\s+|\s+$/g, '').slice(0, 24) || 'Thư mục'; Pin.setFolderMeta({ n: n }); Ovl.close(); refreshTabs(); focusEl(folderEl()); toast('Đã đổi tên thành “' + n + '”', 2500); } });
+  }
+  function folderHold() {
+    holdMenu('📁 ' + Pin.folderMeta().n, [['Mở thư mục', function () { openFolder(); }], ['✏  Đổi tên', renameFolder], ['↔  Dời vị trí', startMovingFolder],
+      ['📤  Đưa tất cả ra hàng chip', function () { Pin.list().forEach(function (c) { if (c.d) Pin.setFolder(c.id, false); }); refreshTabs(); toast('Đã đưa các kênh ra ngoài', 2500); focusEl(document.querySelector('.tabs .navitem.pin') || document.querySelector('.tabs .navitem')); }]]);
+  }
   function startMoving(id) { moving = { id: id }; toast('↔ Bấm ◀ ▶ để dời kênh, OK để xong', 5000); refreshTabs(); focusEl(chipEl(id)); }
   function moveKey(e) {
-    var k = e.keyCode, id = moving.id, d = (k === KEY.LEFT || k === KEY.UP) ? -1 : (k === KEY.RIGHT || k === KEY.DOWN) ? 1 : 0;
-    if (d) { if (Pin.move(id, d, false)) { refreshTabs(); focusEl(chipEl(id)); } return; }
-    if (k === KEY.ENTER || k === KEY.BACK || k === KEY.ESC || k === KEY.BS) { moving = null; refreshTabs(); focusEl(chipEl(id)); toast('Đã lưu vị trí kênh', 1800); }
+    var k = e.keyCode, fo = !!moving.folder, id = moving.id, d = (k === KEY.LEFT || k === KEY.UP) ? -1 : (k === KEY.RIGHT || k === KEY.DOWN) ? 1 : 0;
+    function fx() { return fo ? folderEl() : chipEl(id); }
+    if (d) { if (fo ? Pin.moveFolder(d) : Pin.move(id, d, false)) { refreshTabs(); focusEl(fx()); } return; }
+    if (k === KEY.ENTER || k === KEY.BACK || k === KEY.ESC || k === KEY.BS) { moving = null; refreshTabs(); focusEl(fx()); toast(fo ? 'Đã lưu vị trí thư mục' : 'Đã lưu vị trí kênh', 1800); }
   }
   function pinHold(c, open) {
     return function () {
@@ -455,7 +482,7 @@
     var items = Pin.list().filter(function (c) { return c.d; });
     if (!items.length) return;
     var root = Ovl.open('holdovl', 0), box = el('div', 'holdbox foldbox'), rows = {}; root.appendChild(box);
-    box.appendChild(el('div', 'holdt', movingId ? '↕ Bấm ▲ ▼ để dời, OK để xong' : '📁 Kênh đã ghim  ·  giữ OK để sắp xếp'));
+    box.appendChild(el('div', 'holdt', movingId ? '↕ Bấm ▲ ▼ để dời, OK để xong' : '📁 ' + Pin.folderMeta().n + '  ·  giữ OK để sắp xếp'));
     var list = el('div', 'foldlist'); box.appendChild(list);
     items.forEach(function (c) {
       var b = el('div', 'holdrow f foldrow' + (movingId === c.id ? ' mv' : '')); b.tabIndex = -1; rows[c.id] = b;
@@ -525,10 +552,12 @@
       ['news', 'Tin tức'], ['tech', 'Công nghệ'], ['live', 'Trực tiếp'], ['study', 'Học tập'], ['subs', 'Đăng ký'], ['lib', 'Thư viện'], ['settings', 'Cài đặt']];
     if (S.old) {
       var pl = Pin.list(), fl = pl.filter(function (c) { return c.d; });
-      l = [l[0], l[2], l[3]].concat(fl.length ? [['folder', '📁 Thư mục (' + fl.length + ')']] : [], pl.filter(function (c) { return !c.d; }).map(function (c) { return ['pin:' + c.id, c.name, c]; }), l.slice(11));
+      var chips = pl.filter(function (c) { return !c.d; }).map(function (c) { return ['pin:' + c.id, c.name, c]; });
+      if (fl.length) chips.splice(Math.min(Pin.folderMeta().fo, chips.length), 0, ['folder', '📁 ' + Pin.folderMeta().n + ' (' + fl.length + ')']);
+      l = [l[0], l[2], l[3]].concat(chips, l.slice(11));
     }
     l.forEach(function (n) {
-      var c = n[2], b = el('div', 'navitem f pill' + (c ? ' pin' : '') + (c && moving && moving.id === c.id ? ' mv' : ''), c ? '' : n[1]); b.tabIndex = -1; b.setAttribute('data-nav', n[0]);
+      var c = n[2], b = el('div', 'navitem f pill' + (c ? ' pin' : '') + ((c && moving && moving.id === c.id) || (n[0] === 'folder' && moving && moving.folder) ? ' mv' : ''), c ? '' : n[1]); b.tabIndex = -1; b.setAttribute('data-nav', n[0]);
       var open = function () { if (n[0] === 'folder') { openFolder(); return; } stack = []; if (c) go('channel', c.id, true); else go(n[0], null, true); };
       b._act = open;
       if (c) {
@@ -536,6 +565,7 @@
         b.appendChild(el('span', 'pn', c.name)); b.appendChild(el('span', 'nw', 'Mới'));
         b._hold = pinHold(c, open); markNew(b, c.id);
       }
+      if (n[0] === 'folder') b._hold = folderHold;
       tabs.appendChild(b);
     });
     if (curPage) setNavActive(curPage.name === 'channel' ? 'pin:' + curPage.arg : curPage.name);
@@ -770,6 +800,9 @@
       });
     }
     c._act = function () { Player.open(v, queue, idx); };
+    var pft = 0;   // dừng lại 0,6 giây trên 1 video là lấy sẵn link phát => bấm vào gần như phát ngay
+    c.addEventListener('focus', function () { clearTimeout(pft); if (v.id && !v.live) pft = setTimeout(function () { if (document.activeElement === c) Play.prefetch(v.id); }, 600); });
+    c.addEventListener('blur', function () { clearTimeout(pft); });
     c._hold = videoHold(v, c._act);
     return c;
   }
@@ -1539,7 +1572,7 @@
       Play.load(item.id, st.seekTo);
       pinNext();
       Lib.resetCur(); histSave(st.seekTo, 0); randTop();
-      setTimeout(function () { if (st && st.item === item) { var nx = peekNext(); if (nx) Play.prefetch(nx.id); } }, 3000);   // lấy sẵn link bài kế tiếp
+      setTimeout(function () { if (st && st.item === item) { var nx = peekNext(); if (nx) Play.prefetch(nx.id); } }, 1200);   // lấy sẵn link bài kế tiếp
       if (S.sponsorblock) YT.sponsorSegments(item.id, S.sbCats).then(function (l) { if (st && st.item.id === item.id) { sb = l; sbDrawn = false; } }).catch(function () {});
       // Thông tin / video liên quan: nếu không tải được thì chỉ mất phần thông tin, video vẫn phát
       YT.watchNext(item.id).then(function (w) {
@@ -1707,8 +1740,9 @@
     }
     function refill(sess, list) {
       if (!st || st.rand !== sess || !list.length) return;
-      var seen = {}; st.queue.slice(0, st.idx + 1).forEach(function (x) { seen[x.id] = 1; });
-      st.queue = st.queue.slice(0, st.idx + 1).concat(list.filter(function (x) { return !seen[x.id]; }));
+      var keep = st.queue.slice(0, st.idx + 2), seen = {};   // giữ nguyên bài kế tiếp (đã lấy sẵn link), chỉ trộn lại phần sau nó
+      keep.forEach(function (x) { seen[x.id] = 1; });
+      st.queue = keep.concat(list.filter(function (x) { return !seen[x.id]; }));
     }
     function prev() { if (v.currentTime > 5) { v.currentTime = 0; return; } if (st.idx > 0) { st.idx--; st.retry = 0; load(st.queue[st.idx]); } }
     function close() {

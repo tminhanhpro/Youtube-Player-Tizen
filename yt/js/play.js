@@ -85,7 +85,7 @@
   }
 
   var D = { trace: [] };
-  var rcache = {}, STAGGER = 900;
+  var rcache = {}, STAGGER = 550;
   try { D.good = localStorage.getItem('st.goodClient') || ''; } catch (e) { D.good = ''; }
   function attempt(videoId, c, maxH, preferProgressive) {
     return ask(videoId, c).then(function (j) {
@@ -98,7 +98,7 @@
       throw new Error('khong co link phat');
     });
   }
-  /** Chạy các client gần như song song (client sau chỉ trễ 0,9 giây nếu client trước chưa trả lời); client nào xong trước và có link thì thắng. Client thắng lần trước được thử đầu tiên. */
+  /** Chạy các client gần như song song (client sau chỉ trễ 0,55 giây nếu client trước chưa trả lời); client nào xong trước và có link thì thắng. Client thắng lần trước được thử đầu tiên. */
   function race(videoId, maxH, preferProgressive) {
     return new Promise(function (resolve, reject) {
       var order = CLIENTS.slice(), i = 0, pending = 0, done = false, lastErr = 'khong co luong', trace = [];
