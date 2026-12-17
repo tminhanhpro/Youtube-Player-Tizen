@@ -1935,15 +1935,18 @@
   function playRandom() {
     var list = randomMix().slice(0, 60);
     if (!list.length) { toast('Chưa có bài nào để phát ngẫu nhiên. Hãy nghe vài bài hoặc thêm Yêu thích trước.', 4000); return; }
-    confirmReplace('Phát ngẫu nhiên', function () {
-      var n = C.randomPlay(list);
-      toast(n > 0 ? '🎲 Phát ngẫu nhiên · tự trộn thêm khi hết' : 'Không tạo được danh sách ngẫu nhiên');
-    });
+    var n = C.randomPlay(list);      // phat nhu STUBE Old: khong tao hang doi, bai da phat van vao "Da phat" / Lich su
+    toast(n > 0 ? '🎲 Phát ngẫu nhiên (không vào hàng đợi) · tự trộn thêm khi hết' : 'Không tạo được danh sách ngẫu nhiên');
   }
+  var randMoreBusy = false;
+  /** Con it bai (kho nghe < 40): tai them bai MOI tuong tu thoi quen nghe (goi y theo bai hay nghe + Yeu thich), phat xen vao, khong lap lai bai da phat. */
   C.onRandRefill = function () {
-    var have = C.queueItems().map(function (q) { return q.videoId; });
-    var cur = C.currentItem(); if (cur) have.push(cur.videoId);
-    C.addMany(randomMix(have).slice(0, 40), 'TV');
+    var all = K.Home.mix(favs, 400);
+    if (all.length < 40 && !randMoreBusy) {
+      randMoreBusy = true;
+      K.Home.more(all.slice(0, 80), favs).then(function (l) { randMoreBusy = false; C.randAppend(l); }, function () { randMoreBusy = false; });
+    }
+    return all.slice(0, 40);
   };
   function renderRandom(on_) {
     var l = document.querySelectorAll('.rndbtn');

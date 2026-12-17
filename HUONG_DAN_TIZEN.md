@@ -56,7 +56,7 @@ YouTube từ chối nhúng khi trang không có địa chỉ https. Hãy đưa `
 - Cài đặt: **Ghi nhớ bài đã nghe** (BẬT/TẮT) và **Xoá lịch sử nghe**. Lịch sử lưu cùng chỗ với Yêu thích nên không mất khi cập nhật app (chưa nằm trong Backup Center).
 - **Mix của tôi** (nút xanh ngọc đầu Trang chủ): 1 bấm phát ngẫu nhiên tới 40 bài từ lịch sử nghe + Yêu thích (bài nghe nhiều dễ ra hơn), thay hàng đợi (có hỏi nếu hàng đợi chưa lưu).
 
-- **Phát ngẫu nhiên (nút xúc xắc xanh lơ)**: có ở hàng nút dưới ô tìm kiếm, hàng nút cuối khung Đang phát và bảng vòng tròn (phím CH+/CH-). 1 bấm trộn bài hay nghe + Yêu thích, phát liên tục: hàng đợi còn dưới 4 bài thì tự trộn thêm bài mới (giống nút ngẫu nhiên của STUBE Old). Nút đỏ = đang bật; thêm/đổi hàng đợi bằng cách khác thì tự tắt.
+- **Phát ngẫu nhiên (nút xúc xắc xanh lơ)**: có ở hàng nút dưới ô tìm kiếm, hàng nút cuối khung Đang phát và bảng vòng tròn (phím CH+/CH-). 1 bấm trộn bài hay nghe + Yêu thích và phát ngay, giống nút ngẫu nhiên của STUBE Old: **không tạo hàng đợi** (hàng đợi của bạn giữ nguyên, bài trong hàng đợi được phát trước), hết bài thì tự trộn thêm. Mọi bài đã phát vẫn được lưu vào nút **Đã phát** và lịch sử nghe. Nếu kho bài của bạn còn ít (dưới 40 bài) thì app tự tải thêm bài MỚI tương tự thói quen nghe (giống mục Gợi ý cho bạn) và phát xen vào, không lặp bài đã phát. Nút đỏ = đang bật.
 
 ## 4e. Gợi ý khi gõ + lịch sử tìm kiếm (Phần 2)
 - Bấm OK vào ô tìm kiếm để mở bàn phím: ngay khi mở (chưa gõ gì) hiện các cụm **đã tìm gần đây**. Gõ 2 chữ trở lên là hiện thêm **gợi ý của YouTube**.

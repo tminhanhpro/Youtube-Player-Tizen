@@ -49,7 +49,7 @@
   var favVersion = 0;
   var karaoke = false;
   var repeatMode = 0;
-  var randOn = false;                              // Phat NGAU NHIEN vo han (nut RND): het bai thi tu tron them bai moi
+  var randOn = false, randPlayed = {};                              // Phat NGAU NHIEN vo han (nut RND): het bai thi tu tron them bai moi
   var shuffleOn = false, shufflePick = null;       // Ngau nhien: bai ke tiep la 1 bai BAT KY trong hang doi (khong theo thu tu)
   var searchReq = 0;
   var lastItemId = null;
@@ -186,13 +186,34 @@
   C.shuffle = function () { return shuffleOn; };
   C.randomOn = function () { return randOn; };
   C.onRandRefill = null;                           // giao dien gan ham tron them bai (khi hang doi con it)
-  /** Phat ngau nhien vo han: thay hang doi bang danh sach da tron, sau do tu noi them khi con < 4 bai. Tra ve so bai (0 = khong co bai). */
+  /** Phat ngau nhien vo han (nut xuc xac, giong STUBE Old): KHONG dua vao hang doi. Bai nam trong "ho chua" noi bo (seedPool, giong bai tu de xuat),
+      phat ngay bai dau; bai nao phat cung duoc ghi vao Lich su / "Da phat". Hang doi cua nguoi dung giu nguyen (bai trong hang doi duoc phat truoc). */
+  function randItems(hits, loose) {
+    var seen = {}; if (current) seen[current.videoId] = 1;
+    if (!loose) { for (var k in randPlayed) seen[k] = 1; queue.forEach(function (q) { seen[q.videoId] = 1; }); seedPool.forEach(function (q) { seen[q.videoId] = 1; }); }
+    var out = [];
+    (hits || []).forEach(function (h) {
+      if (!h || (h.kind && h.kind !== 'video') || !K.ID_RE.test(h.videoId || '') || seen[h.videoId]) return;
+      seen[h.videoId] = 1;
+      out.push(new QueueItem({ videoId: h.videoId, title: h.title && String(h.title).trim() ? String(h.title).substring(0, 500) : 'YouTube · ' + h.videoId, channel: String(h.channel || '').substring(0, 200), durationSec: h.durationSec || 0, addedBy: 'Ngẫu nhiên', source: 'SEED' }));
+    });
+    return out;
+  }
+  function randRefill() { if (C.onRandRefill) { try { var h = C.onRandRefill(), l = randItems(h); if (!l.length && !seedPool.length) l = randItems(h, true); seedPool = seedPool.concat(l); } catch (e) { } } }
   C.randomPlay = function (hits) {
-    var n = C.replaceQueue(hits, 'TV');
-    randOn = n > 0; ev.emit('rand', randOn);
-    return n;
+    seedPool = []; var list = randItems(hits);
+    if (!list.length) return 0;
+    seedPool = list; randPlayed = {}; randOn = true; ev.emit('rand', true);
+    clearTimers(); if (current) current.status = 'DONE';
+    halted = false; consecutiveFails = 0;
+    var first = seedPool.shift(); randPlayed[first.videoId] = 1;
+    playItem(first);
+    if (seedPool.length < 4) randRefill();
+    return list.length + 1;
   };
-  C.randomStop = function () { if (randOn) { randOn = false; ev.emit('rand', false); } };
+  /** Bai goi y moi (tai tu mang) tuong tu thoi quen nghe: them vao ho chua, bo bai da phat trong luot ngau nhien nay. */
+  C.randAppend = function (hits) { if (randOn) seedPool = seedPool.concat(randItems(hits)); };
+  C.randomStop = function () { if (randOn) { randOn = false; randPlayed = {}; seedPool = []; ev.emit('rand', false); } };
   C.toggleShuffle = function () { shuffleOn = !shuffleOn; shufflePick = null; ev.emit('shuffle', shuffleOn); return shuffleOn; };
   /** Bai trong hang doi se duoc phat ke tiep: dau hang doi, hoac (khi bat Ngau nhien) 1 bai bat ky da boc san de hien dung ten bai tiep theo. */
   function queuePeek() {
@@ -211,6 +232,7 @@
   };
   /** Goi som khi sap het bai de co san bai goi y neu hang doi trong. */
   C.prefetchNext = function () {
+    if (randOn) { if (seedPool.length < 4) randRefill(); return; }
     if (repeatMode !== 1 && !queue.length && !seedPool.length && S.seedAutoplay) fillSeed();
   };
   C.cycleRepeat = function () { repeatMode = (repeatMode + 1) % 3; ev.emit('repeat', repeatMode); return repeatMode; };
@@ -457,7 +479,6 @@
     var next = null;
     if (queue.length) { next = queuePeek(); queue.splice(queue.indexOf(next), 1); shufflePick = null; }
     else next = seedNext();
-    if (randOn && queue.length < 4 && C.onRandRefill) { try { C.onRandRefill(); } catch (e) { } }
     if (!next) {
       current = null; state = 'IDLE'; iframePos = 0; iframeDur = 0;
       P.stop();
@@ -470,6 +491,7 @@
   }
 
   function seedNext() {
+    if (randOn) { if (seedPool.length < 4) randRefill(); if (!seedPool.length) return null; var rt = seedPool.shift(); randPlayed[rt.videoId] = 1; lastSeedId = rt.videoId; return rt; }
     if (!S.seedAutoplay) return null;
     if (!seedPool.length) { fillSeed(); return null; }
     var it = seedPool.shift();
