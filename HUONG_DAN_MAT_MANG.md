@@ -36,3 +36,8 @@ File mới: `js/offcache.js`. Nhớ đưa lên GitHub: `js/offcache.js` (mới),
 - Hộp "THOÁT ỨNG DỤNG?" và hộp mất mạng: 3 nút giãn cách rộng hơn, không dính nhau.
 
 - v54: hộp thoát / hộp mất mạng: bỏ hẳn `gap` của flexbox (Chromium 56 trên TV Tizen 5.0 không hỗ trợ) và dùng margin để 3 nút luôn rời nhau.
+
+- v55: STIVI: Back 2 lần mở hộp đỏ "THOÁT ỨNG DỤNG?" với 4 nút: Ở LẠI (chọn sẵn, Back = ở lại) · MUSIC · STUBE · ĐÓNG. Chọn MUSIC / STUBE thì chuyển thẳng chế độ đó (nhớ cho lần mở sau). Nút cách nhau bằng margin như các hộp khác (hộp cập nhật 2 nút cũng dùng chung kiểu này).
+  Đưa lên GitHub: `js/updatebox.js`, `stivi/js/app.js`, `stivi/index.html`.
+
+- v56: hộp "THOÁT ỨNG DỤNG?" của MUSIC, KARAOKE và STUBE thêm 2 nút chuyển chế độ: ở MUSIC/KARAOKE là STUBE · STIVI, ở STUBE là MUSIC · STIVI. Thứ tự nút: Ở LẠI · LÀM MỚI · (2 chế độ) · ĐÓNG. Chỉ sửa `js/updatebox.js`.

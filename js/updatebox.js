@@ -35,7 +35,7 @@
     root.tabIndex = -1;
     root.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;z-index:2147483647;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:Arial,Helvetica,sans-serif;outline:none';
     var box = document.createElement('div');
-    box.style.cssText = 'width:1250px;max-width:96%;padding:56px 50px 50px;border-radius:28px;background:linear-gradient(180deg,#e0102f,#a80a22);border:6px solid #fff;box-shadow:0 0 0 12px rgba(224,16,47,.45),0 30px 90px rgba(0,0,0,.8)';
+    box.style.cssText = 'width:' + (five ? 1700 : (o.more ? 1500 : 1250)) + 'px;max-width:96%;padding:56px 50px 50px;border-radius:28px;background:linear-gradient(180deg,#e0102f,#a80a22);border:6px solid #fff;box-shadow:0 0 0 12px rgba(224,16,47,.45),0 30px 90px rgba(0,0,0,.8)';
     function add(text, css) { var e = document.createElement('div'); e.textContent = text; e.style.cssText = css; box.appendChild(e); }
     add(o.title, 'font-size:72px;font-weight:800;letter-spacing:2px;margin-bottom:22px');
     if (o.msg) add(o.msg, 'font-size:36px;line-height:54px;margin-bottom:44px;white-space:pre-line');
@@ -55,14 +55,16 @@
         b.style.transform = on ? 'scale(1.05)' : 'none';
       });
     }
+    var compact = !!o.more, five = compact && o.more.length + 2 + (o.mid ? 1 : 0) >= 5;          // 4 nut tro len: chu va khoang cach gon lai cho vua hop
     function btn(text, act, wide) {
       var run = function () { close(); act(); };
       var b = document.createElement('div'); b.textContent = text; b._a = run; b.onclick = run;
-      b.style.cssText = 'flex:none;white-space:nowrap;margin:0 36px;font-size:44px;font-weight:800;padding:22px ' + (wide ? 64 : 56) + 'px;border-radius:60px;border:4px solid #fff;cursor:pointer;transition:transform .1s';
+      b.style.cssText = 'flex:none;white-space:nowrap;margin:0 ' + (five ? 24 : (compact ? 24 : 36)) + 'px;font-size:' + (five ? 36 : (compact ? 40 : 44)) + 'px;font-weight:800;padding:22px ' + (five ? 34 : (compact ? 44 : (wide ? 64 : 56))) + 'px;border-radius:60px;border:4px solid #fff;cursor:pointer;transition:transform .1s';
       row.appendChild(b); btns.push(b);
     }
     btn(o.left[0], o.left[1], true);        // nút bên trái (nằm đầu)
     if (o.mid) btn(o.mid[0], o.mid[1], false);   // nút giữa (tuỳ chọn)
+    if (o.more) o.more.forEach(function (m) { btn(m[0], m[1], false); });      // các nút thêm giữa trái và phải (vd STIVI: MUSIC, STUBE)
     btn(o.right[0], o.right[1], false);     // nút bên phải
     function key(e) {
       var k = e.keyCode;
@@ -77,6 +79,8 @@
     try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); root.focus(); } catch (e) { }   // lấy phím khỏi khung YouTube nhúng
   }
 
+  window.ypRedBox = redBox;          // cho STIVI (thư mục stivi/) dùng chung hộp đỏ
+
   window.ypUpdateNotice = function (ver, onUpdate) {
     if (shown) return;
     shown = true;
@@ -90,13 +94,28 @@
 
   var exitOpen = false;
   /** Hộp hỏi thoát app (dùng chung 3 chế độ): "Ở lại" bên trái (chọn sẵn, Back = ở lại), "Đóng" bên phải. */
+  /** Chế độ đang chạy: thư mục yt/ = STUBE, còn lại = MUSIC, KARAOKE. Hộp thoát có thêm 2 nút nhảy sang 2 chế độ kia. */
+  function otherModes() {
+    var inYt = /\/yt\//.test(window.location.pathname + '');
+    function go(id, text) {
+      return function () {
+        try { window.localStorage.setItem('app_mode', id); } catch (e) { }
+        try { if (!inYt && window.K && window.K.ctl && window.K.ctl.saveResume) window.K.ctl.saveResume(); } catch (e) { }
+        try { if (inYt && window.K && window.K.History && window.K.History.flush) window.K.History.flush(); } catch (e) { }
+        try { if (window.K && window.K.player && window.K.player.stop) window.K.player.stop(); } catch (e) { }
+        setTimeout(function () { window.location.href = inYt ? '../index.html' : 'index.html'; }, 150);     // index.html = app vỏ: đọc app_mode rồi vào đúng giao diện
+      };
+    }
+    return inYt ? [['MUSIC', go('music')], ['STIVI', go('stivi')]] : [['STUBE', go('youtube')], ['STIVI', go('stivi')]];
+  }
   window.ypExitBox = function () {
     if (exitOpen) return;
     exitOpen = true;
     redBox({
       title: 'THOÁT ỨNG DỤNG?',
-      msg: 'Bạn muốn ở lại, làm mới app (F5) hay đóng SPLAYER?',
+      msg: 'Bạn muốn ở lại, đổi chế độ, làm mới app (F5) hay đóng SPLAYER?',
       left: ['Ở LẠI', function () { }],
+      more: otherModes(),
       mid: ['LÀM MỚI', function () { try { if (window.NetWatch) window.NetWatch.refresh(); else window.location.reload(); } catch (e) { } }],
       right: ['ĐÓNG', function () {
         try { if (window.tizen && tizen.application) tizen.application.getCurrentApplication().exit(); else window.close(); } catch (e) { }

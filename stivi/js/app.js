@@ -585,9 +585,28 @@
       renderMenu(); return;
     }
     if (m.id === 'stivi') { openMenu(false); return; }
-    ls('app_mode', m.id); toast('Đang chuyển sang chế độ ' + m.text + '…');
+    goMode(m.id, m.text);
+  }
+  function goMode(id, text) {
+    ls('app_mode', id); toast('Đang chuyển sang chế độ ' + text + '…');
     P.stop();
     setTimeout(function () { W.location.href = '../index.html'; }, 250);   // app vo doc app_mode roi vao dung giao dien
+  }
+
+  /** Back lan 2: hop do to giua man hinh - O LAI / MUSIC / STUBE / DONG (cung kieu hop thoat cua MUSIC, KARAOKE, STUBE). */
+  var exitOpen = false;
+  function exitBox() {
+    if (!W.ypRedBox) { exitApp(); return; }
+    if (exitOpen) return;
+    exitOpen = true;
+    W.ypRedBox({
+      title: 'THOÁT ỨNG DỤNG?',
+      msg: 'Bạn muốn ở lại STIVI, chuyển sang MUSIC / STUBE hay đóng SPLAYER?',
+      left: ['Ở LẠI', function () { }],
+      more: [['MUSIC', function () { goMode('music', 'MUSIC, KARAOKE'); }], ['STUBE', function () { goMode('youtube', 'STUBE'); }]],
+      right: ['ĐÓNG', function () { exitApp(); }],
+      escRight: false, onClose: function () { exitOpen = false; }
+    });
   }
 
   var okPress = ST.nav.longPress({
@@ -637,7 +656,7 @@
     else if (k === KEY.UP || k === KEY.CHDOWN) switchBy(-1);       // Len / CH- : kenh truoc
     else if (k === KEY.DOWN || k === KEY.CHUP) switchBy(1);        // Xuong / CH+ : kenh sau (theo bang phim o muc 8 cua dac ta: Len = truoc, Xuong = sau)
     else if (k === KEY.BACK || k === KEY.ESC) {                              // Back: dong lop dang mo; o man xem bam 2 lan moi thoat
-      if (S.exitArm) exitApp(); else { S.exitArm = true; toast('Bấm Back lần nữa để thoát'); clearTimeout(exitT); exitT = setTimeout(function () { S.exitArm = false; }, 2500); }
+      if (S.exitArm) { S.exitArm = false; clearTimeout(exitT); exitBox(); } else { S.exitArm = true; toast('Bấm Back lần nữa để thoát'); clearTimeout(exitT); exitT = setTimeout(function () { S.exitArm = false; }, 2500); }
     }
     else return;
     e.preventDefault();
