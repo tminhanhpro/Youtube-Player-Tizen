@@ -62,13 +62,14 @@
       row.appendChild(b); btns.push(b);
     }
     btn(o.left[0], o.left[1], true);        // nút bên trái (nằm đầu)
+    if (o.mid) btn(o.mid[0], o.mid[1], false);   // nút giữa (tuỳ chọn)
     btn(o.right[0], o.right[1], false);     // nút bên phải
     function key(e) {
       var k = e.keyCode;
       e.preventDefault(); e.stopImmediatePropagation();
-      if (k === 37) i = 0; else if (k === 39) i = 1;
+      if (k === 37) i = Math.max(0, i - 1); else if (k === 39) i = Math.min(btns.length - 1, i + 1);
       else if (k === 13) return btns[i]._a();
-      else if (k === 10009 || k === 27 || k === 8) return btns[o.escRight ? 1 : 0]._a();
+      else if (k === 10009 || k === 27 || k === 8) return btns[o.escRight ? btns.length - 1 : 0]._a();
       paint();
     }
     window.addEventListener('keydown', key, true);
@@ -94,8 +95,10 @@
     exitOpen = true;
     redBox({
       title: 'THOÁT ỨNG DỤNG?',
-      msg: 'Bạn muốn ở lại hay đóng SPLAYER?',
-      left: ['Ở LẠI', function () { }], right: ['ĐÓNG', function () {
+      msg: 'Bạn muốn ở lại, làm mới app (F5) hay đóng SPLAYER?',
+      left: ['Ở LẠI', function () { }],
+      mid: ['LÀM MỚI', function () { try { if (window.NetWatch) window.NetWatch.refresh(); else window.location.reload(); } catch (e) { } }],
+      right: ['ĐÓNG', function () {
         try { if (window.tizen && tizen.application) tizen.application.getCurrentApplication().exit(); else window.close(); } catch (e) { }
       }],
       escRight: false, onClose: function () { exitOpen = false; }

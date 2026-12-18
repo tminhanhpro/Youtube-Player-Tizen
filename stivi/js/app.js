@@ -534,6 +534,7 @@
     var nf = Object.keys(S.fails).length, nv = Object.keys(S.fav).length, it = [];
     MODES.forEach(function (m) { it.push({ kind: 'mode', id: m[0], text: m[1] }); });
     it.push({ kind: 'act', id: 'reload', text: 'Tải lại danh sách kênh', val: S.source === 'link' ? 'từ link' : 'bản nhúng' });
+    it.push({ kind: 'act', id: 'refresh', text: 'Làm mới app (F5)', val: 'nhanh khi mạng vừa có lại' });
     if (sourcesUrl()) it.push({ kind: 'act', id: 'source', text: 'Nguồn danh sách kênh', val: curSourceName() });
     it.push({ kind: 'act', id: 'quality', text: 'Chất lượng ưu tiên', val: labelOf(QUALS, S.quality) });
     it.push({ kind: 'act', id: 'engine', text: 'Bộ phát video', val: labelOf(ENGINES, S.engine) });
@@ -564,6 +565,7 @@
     var m = menuItems()[S.menuSel];
     if (m.kind === 'act') {
       if (m.id === 'reload') { openMenu(false); reloadList(); return; }
+      if (m.id === 'refresh') { try { if (W.NetWatch) W.NetWatch.refresh(); else W.location.reload(); } catch (e) { } return; }
       if (m.id === 'source') { sourceAction(); return; }
       if (m.id === 'diag') { openMenu(false); openDiag(true); return; }
       if (m.id === 'update') { updateAction(); return; }

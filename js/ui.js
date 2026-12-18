@@ -3154,6 +3154,8 @@
       if (K.Relays) row('Máy chủ relay mặc định (tự đổi khi hết lượt)', K.Relays.shortName(K.Relays.current()), function () {
         K.Relays.reset(); toast('Đã đặt lại thứ tự relay. ' + K.Relays.describe()); redo();
       });
+      row('Làm mới app (F5)', 'Nhanh khi mạng vừa có lại', function () { toast('Đang làm mới…'); try { if (window.NetWatch) window.NetWatch.refresh(); else window.location.reload(); } catch (e) { } });
+      row('Kiểm tra kết nối mạng', window.NetWatch && window.NetWatch.isDown() ? 'ĐANG MẤT MẠNG' : 'Bấm để kiểm tra ngay', function () { if (window.NetWatch) { toast('Đang kiểm tra mạng…'); window.NetWatch.check(); } });
       (function () {          // Cập nhật ứng dụng (app vỏ index.html + shell.js tải code từ GitHub)
         var Y = window.YPShell;
         if (!Y) {

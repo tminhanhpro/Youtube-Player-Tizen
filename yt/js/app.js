@@ -1088,6 +1088,8 @@
     pi.addEventListener('keydown', function (e) { if (e.keyCode === 65376) { pi.blur(); } });
     pu.appendChild(pi); list.appendChild(pu);
     if (K.Relays) row('Máy chủ relay mặc định (tự đổi khi hết lượt)', function () { return K.Relays.shortName(K.Relays.current()); }, function () { K.Relays.reset(); toast('Đã đặt lại thứ tự relay'); });
+    row('Làm mới app (F5)', function () { return 'Nhanh khi mạng vừa có lại'; }, function () { toast('Đang làm mới…'); try { if (window.NetWatch) window.NetWatch.refresh(); else window.location.reload(); } catch (e) { } });
+    row('Kiểm tra kết nối mạng', function () { return window.NetWatch && window.NetWatch.isDown() ? 'ĐANG MẤT MẠNG' : 'Bấm để kiểm tra ngay'; }, function () { if (window.NetWatch) { toast('Đang kiểm tra mạng…'); window.NetWatch.check(); } });
     (function () {          // Cập nhật ứng dụng (app vỏ index.html + shell.js tải code từ GitHub)
       var Y = window.YPShell;
       if (!Y) {
