@@ -40,7 +40,7 @@
     add(o.title, 'font-size:72px;font-weight:800;letter-spacing:2px;margin-bottom:22px');
     if (o.msg) add(o.msg, 'font-size:36px;line-height:54px;margin-bottom:44px;white-space:pre-line');
     else box.firstChild.style.marginBottom = '44px';
-    var row = document.createElement('div'); row.style.cssText = 'display:flex;flex-wrap:nowrap;justify-content:center;align-items:center;gap:72px;padding:10px 0'; box.appendChild(row);
+    var row = document.createElement('div'); row.style.cssText = 'display:flex;flex-wrap:nowrap;justify-content:center;align-items:center;padding:10px 0'; box.appendChild(row);
     function close() {
       window.removeEventListener('keydown', key, true);
       try { document.body.removeChild(root); } catch (e) { }
@@ -58,7 +58,7 @@
     function btn(text, act, wide) {
       var run = function () { close(); act(); };
       var b = document.createElement('div'); b.textContent = text; b._a = run; b.onclick = run;
-      b.style.cssText = 'flex:none;white-space:nowrap;font-size:44px;font-weight:800;padding:22px ' + (wide ? 64 : 56) + 'px;border-radius:60px;border:4px solid #fff;cursor:pointer;transition:transform .1s';
+      b.style.cssText = 'flex:none;white-space:nowrap;margin:0 36px;font-size:44px;font-weight:800;padding:22px ' + (wide ? 64 : 56) + 'px;border-radius:60px;border:4px solid #fff;cursor:pointer;transition:transform .1s';
       row.appendChild(b); btns.push(b);
     }
     btn(o.left[0], o.left[1], true);        // nút bên trái (nằm đầu)

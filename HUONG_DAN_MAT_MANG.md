@@ -34,3 +34,5 @@ File mới: `js/offcache.js`. Nhớ đưa lên GitHub: `js/offcache.js` (mới),
 - Có mạng lại khi đang hát / đang chờ: hiện hộp xanh nhỏ "ĐÃ CÓ MẠNG TRỞ LẠI", **không tự làm mới (F5)** nữa. Chỉ khi app đang rảnh mới tự làm mới như cũ.
 - Giới hạn: không tải trước được luồng HLS, chế độ YouTube nhúng (IFrame), video dài trên ~400 MB (ví dụ liên khúc vài tiếng). Những bài đó mất mạng thì chờ có mạng rồi phát tiếp từ chỗ cũ.
 - Hộp "THOÁT ỨNG DỤNG?" và hộp mất mạng: 3 nút giãn cách rộng hơn, không dính nhau.
+
+- v54: hộp thoát / hộp mất mạng: bỏ hẳn `gap` của flexbox (Chromium 56 trên TV Tizen 5.0 không hỗ trợ) và dùng margin để 3 nút luôn rời nhau.

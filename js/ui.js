@@ -1181,10 +1181,10 @@
   /** Hop thoai nut "Dan link playlist": QR cho dien thoai (cach nhanh) + go ma tren TV (cach du phong). */
   function openPlLinkDialog() {
     var body = mk('div'); body.appendChild(mk('h2', '', 'DÁN LINK PLAYLIST VÀO YÊU THÍCH'));
-    var wrap = mk('div'); wrap.style.cssText = 'display:flex;gap:28px;align-items:flex-start;margin-top:8px';
+    var wrap = mk('div'); wrap.style.cssText = 'display:flex;align-items:flex-start;margin-top:8px';
     body.appendChild(wrap);
 
-    var left = mk('div', 'center'); left.style.cssText = 'flex:0 0 400px';
+    var left = mk('div', 'center'); left.style.cssText = 'flex:0 0 400px;margin-right:28px';
     left.appendChild(mk('div', '', '<b style="font-size:26px;color:#3ddc84">CÁCH NHANH: DÙNG ĐIỆN THOẠI</b>'));
     var qa = mk('div'); left.appendChild(qa);
     var url = K.relay && K.relay.pairUrl ? K.relay.pairUrl() : '';

@@ -97,10 +97,10 @@
     box.appendChild(el('div', 'font-size:' + (green ? 66 : 56) + 'px;font-weight:800;letter-spacing:1px;line-height:70px;margin-bottom:20px', o.title));
     var msg = el('div', 'font-size:34px;line-height:50px;margin-bottom:14px;white-space:pre-line', o.msg || ''); box.appendChild(msg);
     var extra = el('div', 'font-size:40px;font-weight:700;line-height:56px;margin:14px 0 30px;color:#fff3b0;white-space:pre-line', o.extra || ''); box.appendChild(extra);
-    var row = el('div', 'display:flex;justify-content:center;gap:56px'); box.appendChild(row);
+    var row = el('div', 'display:flex;justify-content:center'); box.appendChild(row);
     var btns = [];
     o.btns.forEach(function (b) {
-      var d = el('div', 'font-size:42px;font-weight:800;padding:20px 52px;border-radius:60px;border:4px solid #fff;cursor:pointer', b[0]);
+      var d = el('div', 'font-size:42px;font-weight:800;padding:20px 52px;margin:0 28px;border-radius:60px;border:4px solid #fff;cursor:pointer', b[0]);
       d._a = b[1]; d.onclick = function () { b[1](); }; row.appendChild(d); btns.push(d);
     });
     root._sel = Math.min(prevSel, btns.length - 1);
