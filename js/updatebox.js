@@ -35,12 +35,12 @@
     root.tabIndex = -1;
     root.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;z-index:2147483647;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:Arial,Helvetica,sans-serif;outline:none';
     var box = document.createElement('div');
-    box.style.cssText = 'width:1150px;max-width:94%;padding:56px 50px 50px;border-radius:28px;background:linear-gradient(180deg,#e0102f,#a80a22);border:6px solid #fff;box-shadow:0 0 0 12px rgba(224,16,47,.45),0 30px 90px rgba(0,0,0,.8)';
+    box.style.cssText = 'width:1250px;max-width:96%;padding:56px 50px 50px;border-radius:28px;background:linear-gradient(180deg,#e0102f,#a80a22);border:6px solid #fff;box-shadow:0 0 0 12px rgba(224,16,47,.45),0 30px 90px rgba(0,0,0,.8)';
     function add(text, css) { var e = document.createElement('div'); e.textContent = text; e.style.cssText = css; box.appendChild(e); }
     add(o.title, 'font-size:72px;font-weight:800;letter-spacing:2px;margin-bottom:22px');
     if (o.msg) add(o.msg, 'font-size:36px;line-height:54px;margin-bottom:44px;white-space:pre-line');
     else box.firstChild.style.marginBottom = '44px';
-    var row = document.createElement('div'); row.style.cssText = 'display:flex;justify-content:center;gap:40px'; box.appendChild(row);
+    var row = document.createElement('div'); row.style.cssText = 'display:flex;flex-wrap:nowrap;justify-content:center;align-items:center;gap:72px;padding:10px 0'; box.appendChild(row);
     function close() {
       window.removeEventListener('keydown', key, true);
       try { document.body.removeChild(root); } catch (e) { }
@@ -52,13 +52,13 @@
         var on = n === i;
         b.style.background = on ? '#fff' : 'rgba(0,0,0,.35)';
         b.style.color = on ? '#c4082a' : '#fff';
-        b.style.transform = on ? 'scale(1.08)' : 'none';
+        b.style.transform = on ? 'scale(1.05)' : 'none';
       });
     }
     function btn(text, act, wide) {
       var run = function () { close(); act(); };
       var b = document.createElement('div'); b.textContent = text; b._a = run; b.onclick = run;
-      b.style.cssText = 'font-size:46px;font-weight:800;padding:22px ' + (wide ? 90 : 60) + 'px;border-radius:60px;border:4px solid #fff;cursor:pointer;transition:transform .1s';
+      b.style.cssText = 'flex:none;white-space:nowrap;font-size:44px;font-weight:800;padding:22px ' + (wide ? 64 : 56) + 'px;border-radius:60px;border:4px solid #fff;cursor:pointer;transition:transform .1s';
       row.appendChild(b); btns.push(b);
     }
     btn(o.left[0], o.left[1], true);        // nút bên trái (nằm đầu)

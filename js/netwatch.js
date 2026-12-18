@@ -16,6 +16,11 @@
   var PROBE_YT = 'https://www.youtube.com/favicon.ico';
   var IS_STIVI = /\/stivi\//.test(W.location.pathname + '') || /stivi/i.test(D.title || '');
 
+  /* hooks (do trinh phat / controller gan): busy() = dang co bai dang phat hoac dang cho mang de phat tiep -> KHONG che man hinh, KHONG tu lam moi (F5) khi co mang lai.
+   * note() = doan chu them vao dai do khi dang phat luc mat mang (vi du "bai nay da tai san"). */
+  var hooks = { busy: null, note: null };
+  function isBusy() { try { return !!(hooks.busy && hooks.busy()); } catch (e) { return false; } }
+
   var st = {
     down: false, since: 0, code: '', fails: 0, failsYt: 0, timer: 0, busy: false,
     box: null, banner: null, mode: '', minimized: false, auto: 0, autoT: 0, sigBefore: '', sigNow: '', lastRefresh: 0, tick: 0
@@ -92,7 +97,7 @@
     box.appendChild(el('div', 'font-size:' + (green ? 66 : 56) + 'px;font-weight:800;letter-spacing:1px;line-height:70px;margin-bottom:20px', o.title));
     var msg = el('div', 'font-size:34px;line-height:50px;margin-bottom:14px;white-space:pre-line', o.msg || ''); box.appendChild(msg);
     var extra = el('div', 'font-size:40px;font-weight:700;line-height:56px;margin:14px 0 30px;color:#fff3b0;white-space:pre-line', o.extra || ''); box.appendChild(extra);
-    var row = el('div', 'display:flex;justify-content:center;gap:36px'); box.appendChild(row);
+    var row = el('div', 'display:flex;justify-content:center;gap:56px'); box.appendChild(row);
     var btns = [];
     o.btns.forEach(function (b) {
       var d = el('div', 'font-size:42px;font-weight:800;padding:20px 52px;border-radius:60px;border:4px solid #fff;cursor:pointer', b[0]);
@@ -110,7 +115,7 @@
       var on = n === root._sel;
       b.style.background = on ? '#fff' : 'rgba(0,0,0,.35)';
       b.style.color = on ? (root._green ? '#0a7a32' : '#c4082a') : '#fff';
-      b.style.transform = on ? 'scale(1.08)' : 'none';
+      b.style.transform = on ? 'scale(1.05)' : 'none';
     });
   }
 
@@ -122,12 +127,30 @@
     st.banner.textContent = text;
   }
 
+  /** Thong bao nho giua-duoi man hinh, khong chan phim, tu mat sau ms. kind: 'warn' (do cam) | 'ok' (xanh). */
+  var toastEl = null, toastT = 0;
+  function toast(text, kind, ms) {
+    try {
+      if (toastEl && toastEl.parentNode) toastEl.parentNode.removeChild(toastEl);
+      clearTimeout(toastT);
+      var ok = kind === 'ok';
+      toastEl = el('div', 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);max-width:1500px;z-index:2147483645;pointer-events:none;color:#fff;text-align:center;font:800 40px/58px Arial,Helvetica,sans-serif;white-space:pre-line;padding:22px 54px;border-radius:26px;border:5px solid #fff;box-shadow:0 20px 70px rgba(0,0,0,.8);' +
+        (ok ? 'background:linear-gradient(180deg,#14a84a,#0a7a32)' : 'background:linear-gradient(180deg,#f0701a,#c43c06)'), text);
+      (D.body || D.documentElement).appendChild(toastEl);
+      toastT = setTimeout(function () { try { if (toastEl && toastEl.parentNode) toastEl.parentNode.removeChild(toastEl); } catch (e) { } toastEl = null; }, ms || 8000);
+    } catch (e) { }
+  }
+
   /* ───────────── Trang thai MAT MANG ───────────── */
   function reasonOf(code) { return REASON[code] || REASON.noinet; }
   function renderDown() {
     var r = reasonOf(st.code), lost = Date.now() - st.since;
     var extra = 'Đã mất mạng: ' + mmss(lost) + '\nTự kiểm tra lại mỗi ' + (IVL_OFF / 1000) + ' giây' + (st.busy ? ' — đang thử…' : '');
-    if (st.minimized) { showBanner('⚠ MẤT KẾT NỐI MẠNG (' + mmss(lost) + ') — ' + r[0].toLowerCase() + ' — bấm F5 / mở lại bằng nút OK'); return; }
+    if (st.minimized) {
+      var nt = ''; try { nt = (hooks.note && hooks.note()) || ''; } catch (e) { }
+      showBanner('⚠ MẤT KẾT NỐI MẠNG (' + mmss(lost) + ')' + (nt ? ' — ' + nt : ' — ' + r[0].toLowerCase()));
+      return;
+    }
     closeBanner();
     if (st.box && st.mode === 'red') {          // chi cap nhat chu cho do nhay hop
       st.box.firstChild.firstChild.textContent = r[0];
@@ -139,7 +162,7 @@
     });
   }
   function goDown(code) {
-    if (!st.down) { st.down = true; st.since = Date.now(); st.minimized = false; st.sigBefore = st.sigNow; closeBox(); }
+    if (!st.down) { st.down = true; st.since = Date.now(); st.minimized = isBusy(); st.sigBefore = st.sigNow; closeBox(); }      // dang hat / dang cho phat bai ke -> chi hien dai do mong, khong che man hinh
     st.code = code; renderDown();
     if (!st.tick) st.tick = setInterval(function () { if (st.down) renderDown(); }, 1000);
   }
@@ -153,6 +176,11 @@
     var now = where(), pa = (st.sigBefore || '').split('|'), pb = st.sigNow.split('|');
     var changed = !!(pa[0] && pb[0] && (pa[0] !== pb[0] || pa[1] !== pb[1]));      // doi Wi-Fi / doi tu Wi-Fi sang day (IP doi thi khong tinh)
     var msg = (changed ? 'Đã chuyển sang ' + now + '.' : 'Đã kết nối lại ' + now + '.') + '\nMạng bị gián đoạn ' + mmss(lost) + '.';
+    if (isBusy()) {            // dang hat / dang cho phat tiep: KHONG lam moi app, de bai hat chay tiep binh thuong
+      closeBox(); cancelAuto();
+      toast('✔ ĐÃ CÓ MẠNG TRỞ LẠI\n' + msg.split('\n')[0] + ' Tiếp tục phát bình thường.', 'ok', 6000);
+      return;
+    }
     st.auto = AUTO_SEC;
     function body() { return 'Tự làm mới app sau ' + st.auto + ' giây…\n(OK = làm mới ngay · Back = giữ nguyên)'; }
     showBox({
@@ -240,7 +268,24 @@
   }
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', start); else start();
 
+  /** Dang mat mang ngay luc nay? (da bao mat mang, hoac TV tu bao khong co ket noi) */
+  function isOffline() { return st.down || !!linkState(); }
+  /** Kiem tra that ngay lap tuc (khong cho vong 7 giay): cb(true) = dang mat mang. Mat mang thi dong thoi bao luon. */
+  function probeNow(cb) {
+    if (st.down) { cb(true); return; }
+    var ls = linkState();
+    if (ls) { st.fails = NEED_FAIL; goDown(ls); schedule(IVL_OFF); cb(true); return; }
+    probe(function (r) {
+      if (r.inet) { st.fails = 0; cb(false); return; }
+      st.fails = NEED_FAIL; goDown('noinet'); schedule(IVL_OFF); cb(true);
+    });
+  }
+
   W.NetWatch = {
+    hooks: hooks,
+    isOffline: isOffline,
+    probeNow: probeNow,
+    toast: toast,
     refresh: refresh,
     check: function () { checkNow(true); },
     isDown: function () { return st.down; },

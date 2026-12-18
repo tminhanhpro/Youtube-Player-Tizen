@@ -559,11 +559,18 @@
     // 25 giay khong bat dau phat -> coi la loi (hoac cho mang)
     startTimer = setTimeout(function () {
       if (current && current.itemId === item.itemId && state === 'RESOLVING') {
-        if (navigator.onLine === false) waitNetwork(item);
+        if (isOff()) waitNetwork(item);
         else failCurrent(item, 'PLAYBACK_FAILED');
       }
     }, 30000);
   }
+
+  /** Dang mat mang? (navigator + NetWatch cua TV: Wi-Fi co nhung modem mat Internet cung tinh) */
+  function isOff() {
+    if (navigator.onLine === false) return true;
+    try { return !!(window.NetWatch && window.NetWatch.isOffline()); } catch (e) { return false; }
+  }
+  C.isActive = function () { return !!current && state !== 'ERROR' && !halted; };
 
   function waitNetwork(item) {
     netWait = true; state = 'RESOLVING'; publish();
@@ -571,8 +578,8 @@
     (function poll() {
       errTimer = setTimeout(function () {
         if (!current || current.itemId !== item.itemId) return;
-        if (navigator.onLine === false) return poll();
-        setTimeout(function () { if (current && current.itemId === item.itemId) playItem(item); }, 1500);
+        if (isOff()) return poll();
+        setTimeout(function () { if (current && current.itemId === item.itemId) playItem(item, iframePos > 3000 ? iframePos : 0); }, 1500);      // co mang lai: phat tiep dung cho dang do
       }, 3000);
     })();
   }
@@ -599,6 +606,7 @@
   function failCurrent(item, code, ytCode) {
     if (!current || current.itemId !== item.itemId) return;
     clearTimers();
+    if (isOff() && !NO_RETRY[ytCode]) { waitNetwork(item); return; }      // mat mang: cho co mang roi phat tiep, KHONG bo qua bai
     if (!item._retried && !NO_RETRY[ytCode] && navigator.onLine !== false) {       // loi thoang qua (link het han, engine treo...): thu lai 1 lan, doi cach phat so voi lan truoc
       item._retried = true;
       var at = iframePos > 3000 ? iframePos : 0, viaIframe = P.mode !== 'iframe';
@@ -743,6 +751,7 @@
     var g = sysGet();
     if (g != null) volume = g; else volume = 100;
     P.onEvent = function (kind, key, a, b, st) { C.iframeEvent(kind, key, a, b, st); };
+    try { if (window.NetWatch) window.NetWatch.hooks.busy = C.isActive; } catch (e) { }
     setInterval(function () { try { C.onSystemVolumeChanged(); } catch (e) { } }, 1000);
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) C.tvBackground(); else C.tvForeground();

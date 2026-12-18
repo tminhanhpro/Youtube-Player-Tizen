@@ -146,7 +146,28 @@
   };
   var ev = null, av = null, timers = {};
 
+  var NW = function () { return window.NetWatch || null; };
+  var OC = function () { return window.OffCache || null; };
+  var neKey = '';
+  function offNow() { var n = NW(); try { return !!(n && n.isOffline()); } catch (e) { return false; } }
+  /** Mat mang ma bai sap het (con <= 25 giay): bao ro de nguoi xem biet. */
+  function nearEnd(a, b) {
+    if (!b || b < 40000 || b - a > 25000 || neKey === P.curKey || !offNow()) return;
+    neKey = P.curKey;
+    var n = NW(); if (n) n.toast('⚠ SẮP HẾT VIDEO — TV ĐANG MẤT MẠNG\nVideo kế tiếp sẽ tự phát ngay khi có mạng lại', 'warn', 14000);
+  }
+  function stopWait() { clearInterval(P._waitT); P._waitT = 0; }
+  try { if (window.NetWatch) {
+    window.NetWatch.hooks.busy = function () { return !!P.curKey; };
+    window.NetWatch.hooks.note = function () {
+      var o = OC(), id = P.curId; if (!id || !o) return '';
+      if (o.uri(id)) return 'video này đã tải sẵn, vẫn xem hết';
+      var pc = o.percent(id); return pc >= 0 ? 'video này mới tải ' + pc + '%, tạm chờ mạng' : '';
+    };
+  } } catch (e) { }
+
   function emit(kind, a, b, st) {
+    if (kind === 'pos') { nearEnd(a || 0, b || 0); }
     if (kind === 'pos') { P.pos = (a || 0) / 1000; P.dur = (b || 0) / 1000; P.paused = st === 2; P.buffering = st === 3; P.lastPosMs = a; }
     else if (kind === 'state') { P.paused = a === 'paused'; P.buffering = a === 'buffering'; }
     else if (kind === 'ready') { P.started = true; }
@@ -339,10 +360,34 @@
   P.load = function (videoId, startSec) {
     if (!ID_RE.test(videoId)) { emit('error', 'bad-id'); return; }
     var seq = ++P.seq, key = 'k' + seq, cfg = P.settings();
+    stopWait(); P.curId = videoId;
+    try { if (OC()) OC().use(videoId); } catch (e) { }
     P.curKey = key; P.started = false; P.buffering = true; P.paused = false; P.pos = startSec || 0; P.dur = 0; P.quality = ''; P.lastError = '';
     stopDirect(); P._eng = null;
     if (P.iframe && P.ready) P._send({ cmd: 'stop' });
-    function giveUp(why, at) { D.forget(videoId); loadIframe(videoId, key, at, why); }
+    var cacheUsed = false;
+    function giveUp(why, at) {
+      D.forget(videoId);
+      var cu = OC() ? OC().uri(videoId) : '';
+      if (cu && !cacheUsed) {            // mat mang / dung hinh ma video da tai xong -> xem tiep tu ban tai san, dung cho dang do
+        cacheUsed = true; stopDirect(); P._eng = null;
+        runDirect({ url: cu, height: 0, hls: false, local: true }, at); return;
+      }
+      var n = NW();
+      if (!n) { loadIframe(videoId, key, at, why); return; }
+      n.probeNow(function (off) {
+        if (seq !== P.seq) return;
+        if (!off) { loadIframe(videoId, key, at, why); return; }
+        // Dang mat mang: giu nguyen, co mang lai thi tu phat tiep tu cho dang do (khong bao loi, khong chuyen video)
+        stopDirect(); P._eng = null; P.lastError = 'mat mang';
+        stopWait();
+        P._waitT = setInterval(function () {
+          if (seq !== P.seq) { stopWait(); return; }
+          if (offNow()) return;
+          stopWait(); P.load(videoId, at);
+        }, 3000);
+      });
+    }
     var pref = cfg.backend;
     if (pref === 'iframe') { loadIframe(videoId, key, startSec); return; }
     // YouTube chặn trực tiếp (mọi client 403) -> 10 phút tiếp theo bỏ qua, vào thẳng IFrame cho nhanh
@@ -352,25 +397,33 @@
     else if (pref === 'video') { if (canVid) want.push('video'); }
     else { if (canAv) want.push('avplay'); if (canVid) want.push('video'); }
     if (!want.length) { giveUp('khong co dong co', startSec); return; }
-    D.resolve(videoId, cfg.maxHeight, want[0] === 'video').then(function (r) {
-      if (seq !== P.seq) return;
+    var runDirect = function (r, from) {
       var idx = 0;
-      P.lastPosMs = (startSec || 0) * 1000;
+      if (from == null) from = startSec;
+      P.lastPosMs = (from || 0) * 1000;
       (function tryNext(why) {
         if (seq !== P.seq) return;
         if (idx >= want.length) { giveUp(why, Math.floor(P.lastPosMs / 1000)); return; }
         var name = want[idx++], begun = false;
         stopDirect(); P._eng = null;
         P.mode = name;
-        function started() { if (seq !== P.seq || begun) return; begun = true; clearTimeout(timers.start); emit('ready'); }
+        function started() {
+          if (seq !== P.seq || begun) return; begun = true; clearTimeout(timers.start); emit('ready');
+          try { if (!r.local && !r.hls && OC()) OC().begin(videoId, r.url); } catch (e) { }      // tai not phan con lai cua video (nen)
+        }
         function fail(msg) {
           if (seq !== P.seq) return;
           if (begun) { giveUp(msg, Math.floor(P.lastPosMs / 1000)); return; }
           clearTimeout(timers.start); tryNext(msg);
         }
         timers.start = setTimeout(function () { fail('qua thoi gian cho'); }, 15000);
-        if (name === 'avplay') avplayEngine(r, key, startSec, started, fail); else videoEngine(r, key, startSec, started, fail);
+        if (name === 'avplay') avplayEngine(r, key, from, started, fail); else videoEngine(r, key, from, started, fail);
       })('');
+    };
+    if (OC() && OC().uri(videoId) && offNow()) { cacheUsed = true; runDirect({ url: OC().uri(videoId), height: 0, hls: false, local: true }, startSec); return; }
+    D.resolve(videoId, cfg.maxHeight, want[0] === 'video').then(function (r) {
+      if (seq !== P.seq) return;
+      runDirect(r, startSec);
     }, function (e) {
       if (seq !== P.seq) return;
       var tr = D.trace || [];
@@ -408,6 +461,8 @@
   /** Chỉ dùng khi đang ở chế độ IFrame; chế độ trực tiếp thì app tải lại bài với maxHeight mới. */
   P.setQuality = function (h) { if (P.mode === 'iframe') P._cmd({ cmd: 'quality', q: QMAP[h] || 'hd720' }, false); };
   P.stop = function () {
+    stopWait(); P.curId = '';
+    try { if (OC()) OC().clear(); } catch (e) { }
     P.queue = []; P.seq++; P.curKey = ''; P.started = false;
     stopDirect(); P._eng = null;
     if (P.iframe && P.ready) P._send({ cmd: 'stop' });

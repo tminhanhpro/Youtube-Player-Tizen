@@ -23,3 +23,14 @@ OK = làm mới ngay · Back = giữ nguyên (không làm mới).
 4. Bàn phím gắn vào TV / test trên PC: phím **F5**.
 Làm mới giữ nguyên chế độ đang dùng và dữ liệu đã lưu (yêu thích, ghim, lịch sử...). Video đang phát sẽ bị ngắt.
 Cài đặt còn có **Kiểm tra kết nối mạng** để thử ngay.
+
+## v53 – Mất mạng vẫn hát hết bài (tải sẵn phần chưa phát)
+File mới: `js/offcache.js`. Nhớ đưa lên GitHub: `js/offcache.js` (mới), `js/netwatch.js`, `js/player.js`, `js/controller.js`, `js/updatebox.js`, `yt/js/play.js`, `app.html`, `yt/index.html`.
+- Bài đang phát (MUSIC, KARAOKE, STUBE) được **tải trọn vào bộ nhớ TV ở chế độ nền** ngay khi bắt đầu hát (file tạm trong thư mục YoutubePlayer, tự xoá khi đổi bài / dừng / mở app lần sau). Chỉ giữ 1 bài.
+- Mất mạng giữa bài: nếu đã tải xong thì app **tự chuyển sang bản đã tải và hát tiếp đúng chỗ đang dở** (không nhảy sang IFrame, không bỏ bài). Chưa tải xong thì chờ, có mạng lại tải/phát tiếp.
+- Đang hát mà mất mạng: chỉ hiện **dải đỏ mỏng trên cùng** (kèm ghi "bài này đã tải sẵn, vẫn hát hết bài"), không che màn hình.
+- Còn ≤ 25 giây hết bài mà vẫn chưa có mạng: hiện hộp cam **"SẮP HẾT BÀI — TV ĐANG MẤT MẠNG, bài kế tiếp sẽ tự phát ngay khi có mạng lại"**.
+- Hết bài mà chưa có mạng: app **đứng chờ**, không bỏ qua bài trong hàng đợi; có mạng lại thì tự phát tiếp bình thường.
+- Có mạng lại khi đang hát / đang chờ: hiện hộp xanh nhỏ "ĐÃ CÓ MẠNG TRỞ LẠI", **không tự làm mới (F5)** nữa. Chỉ khi app đang rảnh mới tự làm mới như cũ.
+- Giới hạn: không tải trước được luồng HLS, chế độ YouTube nhúng (IFrame), video dài trên ~400 MB (ví dụ liên khúc vài tiếng). Những bài đó mất mạng thì chờ có mạng rồi phát tiếp từ chỗ cũ.
+- Hộp "THOÁT ỨNG DỤNG?" và hộp mất mạng: 3 nút giãn cách rộng hơn, không dính nhau.

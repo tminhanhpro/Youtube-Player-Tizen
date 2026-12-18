@@ -158,7 +158,24 @@
   };
 
   /* ---------------------------------------------------------------- phat truc tiep */
-  function emit(kind, key, a, b, st) { if (kind === 'pos') P.lastPosMs = a; if (P.onEvent) P.onEvent(kind, key, a, b, st); }
+  var NW = function () { return window.NetWatch || null; };
+  var OC = function () { return window.OffCache || null; };
+  var NEAR_END_MS = 25000, neKey = '';
+  function offNow() { var n = NW(); try { return !!(n && n.isOffline()); } catch (e) { return false; } }
+  /** Mat mang ma bai sap het (con <= 25 giay): bao ro de nguoi hat biet bai ke tiep chua phat duoc ngay. */
+  function nearEnd(key, a, b) {
+    if (!b || b < 40000 || b - a > NEAR_END_MS || neKey === key || !offNow()) return;
+    neKey = key;
+    var n = NW(); if (n) n.toast('⚠ SẮP HẾT BÀI — TV ĐANG MẤT MẠNG\nBài kế tiếp sẽ tự phát ngay khi có mạng lại', 'warn', 14000);
+  }
+  function emit(kind, key, a, b, st) { if (kind === 'pos') { P.lastPosMs = a; nearEnd(key, a, b); } if (P.onEvent) P.onEvent(kind, key, a, b, st); }
+  P.curId = '';
+  // Chu them tren dai do khi mat mang luc dang hat
+  try { if (window.NetWatch) window.NetWatch.hooks.note = function () {
+    var o = OC(), id = P.curId; if (!id || !o) return '';
+    if (o.uri(id)) return 'bài này đã tải sẵn, vẫn hát hết bài';
+    var pc = o.percent(id); return pc >= 0 ? 'bài này mới tải ' + pc + '%, tạm chờ mạng' : '';
+  }; } catch (e) { }
   function clearT() { for (var k in timers) { clearTimeout(timers[k]); clearInterval(timers[k]); } timers = {}; }
 
   function ensureVideo() {
@@ -195,7 +212,10 @@
     timers.pos = setInterval(function () {
       var d = v.duration, ct = v.currentTime;
       if (ct !== lastT || v.paused) { lastT = ct; lastMove = Date.now(); }
-      else if (live && !stalled && Date.now() - lastMove > STALL_MS) { stalled = true; fail('stall'); return; }      // dang phat ma dung hinh qua lau -> chuyen engine khac / IFrame tai cho cu
+      else if (live && !stalled && Date.now() - lastMove > STALL_MS) {      // dang phat ma dung hinh qua lau -> chuyen engine khac / IFrame tai cho cu
+        if (offNow() && !(OC() && OC().uri(P.curId))) { lastMove = Date.now() - STALL_MS + 3000; }      // mat mang + chua tai du: cho tiep, dung bo bai
+        else { stalled = true; fail('stall'); return; }
+      }
       emit('pos', key, Math.round(v.currentTime * 1000), isFinite(d) ? Math.round(d * 1000) : 0, v.paused ? 2 : (v.readyState < 3 ? 3 : 1));
     }, 500);
     P._eng = { pause: function () { v.pause(); }, play: function () { var p = v.play(); if (p && p.catch) p.catch(function () { }); }, seek: function (ms) { try { v.currentTime = ms / 1000; } catch (e) { } },
@@ -235,7 +255,10 @@
       var st = 1, d = 0, gs = '';
       try { gs = a.getState(); st = gs === 'PAUSED' ? 2 : 1; d = a.getDuration(); } catch (e) { }
       if (pos !== lastP || gs !== 'PLAYING') { lastP = pos; lastMove = Date.now(); }
-      else if (ok && !stalled && Date.now() - lastMove > STALL_MS) { stalled = true; fail('stall'); return; }
+      else if (ok && !stalled && Date.now() - lastMove > STALL_MS) {
+        if (offNow() && !(OC() && OC().uri(P.curId))) { lastMove = Date.now() - STALL_MS + 3000; }
+        else { stalled = true; fail('stall'); return; }
+      }
       emit('pos', key, pos, d || 0, st);
     }, 500);
     P._eng = { pause: function () { try { a.pause(); } catch (e) { } }, play: function () { try { a.play(); } catch (e) { } },
@@ -276,14 +299,27 @@
     if (!K.ID_RE.test(videoId)) return;
     opts = opts || {};
     var seq = ++P.seq;
-    P.quality = ''; P._L = null;
+    P.quality = ''; P._L = null; P.curId = videoId;
     stopDirect(); P._eng = null;
+    try { if (OC()) OC().use(videoId); } catch (e) { }
     if (P.iframe && P.ready) P._send({ cmd: 'stop' });
     var pref = K.settings.backend, localUrl = K.local ? K.local.urlFor(videoId) : null;
     function giveUp(why, at) {
       if (K.local && K.local.isLocal(videoId)) { emit('error', key, 0, 0); return; }          // file USB: khong co ban thay the
       if (localUrl) { K.local.forgetDownload(videoId); P.load(videoId, key, at); return; }    // ban tai bi hong -> phat truc tuyen
-      loadIframe(videoId, key, at, why);
+      var cu = OC() ? OC().uri(videoId) : '';
+      if (cu && L && !L.cacheUsed) {          // mat mang / dung hinh ma bai da tai xong -> hat tiep tu ban tai san, dung cho dang do
+        L.cacheUsed = true; L.direct = true;
+        stopDirect(); P._eng = null;
+        runDirect({ url: cu, height: 0, hls: false, local: true }, at);
+        return;
+      }
+      var n = NW();
+      if (!n) { loadIframe(videoId, key, at, why); return; }
+      n.probeNow(function (off) {             // kiem tra that: dang mat mang thi bao loi de controller CHO co mang roi phat lai (khong nhay sang IFrame / bo bai)
+        if (seq !== P.seq) return;
+        if (off) { P.lastError = 'mat mang'; emit('error', key, 0, 0); } else loadIframe(videoId, key, at, why);
+      });
     }
     if ((pref === 'iframe' || opts.iframeOnly) && !localUrl) { loadIframe(videoId, key, startSec, opts.iframeOnly ? 'thu lai bang IFrame' : ''); return; }
     // YouTube chan truc tiep (tat ca client 403) -> 10 phut tiep theo bo qua, vao thang IFrame cho nhanh
@@ -291,25 +327,29 @@
     var want = wantList(pref);
     if (!want.length) { giveUp('khong co dong co', startSec); return; }
     var maxH = K.settings.maxHeight, wantProg = want[0] === 'video';
-    var L = P._L = { key: key, took: false, direct: false, ifErrored: false, resolved: null, failed: false, run: null }, slowT = null;
+    var L = P._L = { key: key, took: false, direct: false, ifErrored: false, resolved: null, failed: false, run: null, cacheUsed: false }, slowT = null;
 
-    function runDirect(r) {
+    function runDirect(r, from) {
       var idx = 0;
-      P.lastPosMs = (startSec || 0) * 1000;
+      if (from == null) from = startSec;
+      P.lastPosMs = (from || 0) * 1000;
       (function tryNext(why) {
         if (seq !== P.seq) return;
         if (idx >= want.length) { giveUp(why, Math.floor(P.lastPosMs / 1000)); return; }
         var name = want[idx++], begun = false;
         stopDirect(); P._eng = null;
         P.mode = name;
-        function started() { if (seq !== P.seq || begun) return; begun = true; clearTimeout(timers.start); emit('ready', key, 0, 0, 1); }
+        function started() {
+          if (seq !== P.seq || begun) return; begun = true; clearTimeout(timers.start); emit('ready', key, 0, 0, 1);
+          try { if (!r.local && !r.hls && OC()) OC().begin(videoId, r.url); } catch (e) { }      // bat dau tai not phan con lai cua bai (nen)
+        }
         function fail(msg) {
           if (seq !== P.seq) return;
           if (begun) { giveUp(msg, Math.floor(P.lastPosMs / 1000)); return; }       // dang phat bi loi giua chung
           clearTimeout(timers.start); tryNext(msg);
         }
         timers.start = setTimeout(function () { fail('qua thoi gian cho'); }, START_MS);
-        if (name === 'avplay') avplayEngine(r, key, startSec, started, fail); else videoEngine(r, key, startSec, started, fail);
+        if (name === 'avplay') avplayEngine(r, key, from, started, fail); else videoEngine(r, key, from, started, fail);
       })('');
     }
     L.run = function () {
@@ -318,6 +358,13 @@
       if (P.iframe && P.ready) P._send({ cmd: 'stop' });
       runDirect(L.resolved);
     };
+
+    // Dang mat mang ma bai nay con ban da tai san (vua bi ngat giua chung): phat thang tu file
+    if (!localUrl && OC() && OC().uri(videoId) && offNow()) {
+      L.cacheUsed = true; L.direct = true;
+      runDirect({ url: OC().uri(videoId), height: 0, hls: false, local: true }, startSec);
+      return;
+    }
 
     // Link chua co san va qua cham -> khong bat nguoi xem cho: mo IFrame (nap san) phat ngay
     if (!localUrl && !K.direct.peek(videoId, maxH, wantProg)) {
@@ -351,7 +398,8 @@
   };
   P.setQuality = function (h) { if (P.mode === 'iframe') P._cmd({ cmd: 'quality', q: QMAP[h] || 'hd720' }, false); };
   P.stop = function () {
-    P.queue = []; P.seq++; P._L = null;
+    P.queue = []; P.seq++; P._L = null; P.curId = '';
+    try { if (OC()) OC().clear(); } catch (e) { }
     stopDirect(); P._eng = null;
     if (P.iframe && P.ready) P._send({ cmd: 'stop' });
   };
