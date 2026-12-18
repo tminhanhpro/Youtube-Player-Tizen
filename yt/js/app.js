@@ -1,4 +1,5 @@
 /* Stream Tube TV - giao diện + trình phát cho Samsung Tizen (5.0+). Không dùng ?. ?? hay object spread. */
+window.YP_MODE = 'youtube';
 (function () {
   'use strict';
 

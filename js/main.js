@@ -1,4 +1,5 @@
 /* Khoi dong app */
+window.YP_MODE = 'music';
 (function () {
   'use strict';
   var K = window.K;

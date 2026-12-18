@@ -1,5 +1,6 @@
 /* STivi - dieu phoi man hinh xem. Buoc 3: nap channels.json + phat kenh dau (B4, B5). Buoc 4: doi kenh Len/Xuong, CH+/CH- (B6). Buoc 5: thanh thong tin kenh (C1, C2). Buoc 6: nhap so chuyen kenh (C3). Buoc 7: danh sach kenh truot trai, ao hoa (C4, C5). Buoc 8: loc danh sach theo nhom (Phai/Xanh la). Buoc 9: kenh yeu thich (phim Vang trong danh sach, nhom ao Yeu thich). Buoc 10: giu OK mo menu che do (C11). Buoc 11: nho kenh cuoi + Phai = kenh truoc do. Buoc 12: kenh loi - danh dau canh bao, tu bo qua (phim Do). Buoc 13: tim kenh theo ten bang phim so kieu T9 (phim Do trong danh sach). Buoc 14: lich chuong trinh EPG (data/epg.json, tuy chon). Buoc 15: muc cai dat trong menu giu OK. Buoc 16: dung/phat lai khi app xuong nen, ra soat Tizen. C9: tu thu lai khi loi, tang dan khoang cach. C10: thong bao loi tieng Viet theo nguyen nhan + OK de thu lai. C11: menu giu OK day du (tai lai danh sach, chat luong, ty le hinh, hen gio tat). C12: luu cai dat + phim theo bang phim cua dac ta. D1: nho bo phat (AVPlay/HTML5) da phat duoc tung kenh, cho chon bo phat. D6: lam moi danh sach tu link (data/config.json), bo nho dem + roi ve ban nhung. D7: bao co ban moi (updateUrl, khong ep cap nhat). D5: chon nguon tu sources.json. E3: man khoi dong + icon. E2: man thong tin may + nhat ky loi (js/diag.js).
  * Chi dung cu phap ES5 (Tizen 5.0 ~ Chromium 56). */
+window.YP_MODE = 'stivi';
 (function (W) {
   'use strict';
   var ST = W.ST, D = W.document, P = ST.player;
@@ -593,22 +594,6 @@
     setTimeout(function () { W.location.href = '../index.html'; }, 250);   // app vo doc app_mode roi vao dung giao dien
   }
 
-  /** Back lan 2: hop do to giua man hinh - O LAI / MUSIC / STUBE / DONG (cung kieu hop thoat cua MUSIC, KARAOKE, STUBE). */
-  var exitOpen = false;
-  function exitBox() {
-    if (!W.ypRedBox) { exitApp(); return; }
-    if (exitOpen) return;
-    exitOpen = true;
-    W.ypRedBox({
-      title: 'THOÁT ỨNG DỤNG?',
-      msg: 'Bạn muốn ở lại STIVI, chuyển sang MUSIC / STUBE hay đóng SPLAYER?',
-      left: ['Ở LẠI', function () { }],
-      more: [['MUSIC', function () { goMode('music', 'MUSIC, KARAOKE'); }], ['STUBE', function () { goMode('youtube', 'STUBE'); }]],
-      right: ['ĐÓNG', function () { exitApp(); }],
-      escRight: false, onClose: function () { exitOpen = false; }
-    });
-  }
-
   var okPress = ST.nav.longPress({
     ms: 700,
     onLong: function () { numpad.cancel(); ST.info.hide(); openMenu(true); },
@@ -656,7 +641,7 @@
     else if (k === KEY.UP || k === KEY.CHDOWN) switchBy(-1);       // Len / CH- : kenh truoc
     else if (k === KEY.DOWN || k === KEY.CHUP) switchBy(1);        // Xuong / CH+ : kenh sau (theo bang phim o muc 8 cua dac ta: Len = truoc, Xuong = sau)
     else if (k === KEY.BACK || k === KEY.ESC) {                              // Back: dong lop dang mo; o man xem bam 2 lan moi thoat
-      if (S.exitArm) { S.exitArm = false; clearTimeout(exitT); exitBox(); } else { S.exitArm = true; toast('Bấm Back lần nữa để thoát'); clearTimeout(exitT); exitT = setTimeout(function () { S.exitArm = false; }, 2500); }
+      if (S.exitArm) { S.exitArm = false; clearTimeout(exitT); if (W.ypExitBox) W.ypExitBox(); else exitApp(); } else { S.exitArm = true; toast('Bấm Back lần nữa để thoát'); clearTimeout(exitT); exitT = setTimeout(function () { S.exitArm = false; }, 2500); }
     }
     else return;
     e.preventDefault();

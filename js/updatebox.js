@@ -93,31 +93,39 @@
   };
 
   var exitOpen = false;
-  /** Hộp hỏi thoát app (dùng chung 3 chế độ): "Ở lại" bên trái (chọn sẵn, Back = ở lại), "Đóng" bên phải. */
-  /** Chế độ đang chạy: thư mục yt/ = STUBE, còn lại = MUSIC, KARAOKE. Hộp thoát có thêm 2 nút nhảy sang 2 chế độ kia. */
-  function otherModes() {
-    var inYt = /\/yt\//.test(window.location.pathname + '');
-    function go(id, text) {
+  var MODE_NAME = { music: 'MUSIC', youtube: 'STUBE', stivi: 'STIVI' };
+  /** Chế độ đang chạy. Mỗi giao diện tự ghi window.YP_MODE khi nạp (music | youtube | stivi); không có thì lấy khoá app_mode.
+   *  (Không đoán theo địa chỉ trang: app vỏ nạp cả 3 giao diện qua index.html nên địa chỉ luôn giống nhau.) */
+  function curMode() {
+    var m = window.YP_MODE;
+    if (!m) { try { m = window.localStorage.getItem('app_mode'); } catch (e) { } }
+    return m === 'youtube' || m === 'stivi' ? m : 'music';
+  }
+  /** 2 nút chuyển sang 2 chế độ còn lại (không có chế độ đang chạy). */
+  function otherModes(cur) {
+    function go(id) {
       return function () {
         try { window.localStorage.setItem('app_mode', id); } catch (e) { }
-        try { if (!inYt && window.K && window.K.ctl && window.K.ctl.saveResume) window.K.ctl.saveResume(); } catch (e) { }
-        try { if (inYt && window.K && window.K.History && window.K.History.flush) window.K.History.flush(); } catch (e) { }
-        try { if (window.K && window.K.player && window.K.player.stop) window.K.player.stop(); } catch (e) { }
-        setTimeout(function () { window.location.href = inYt ? '../index.html' : 'index.html'; }, 150);     // index.html = app vỏ: đọc app_mode rồi vào đúng giao diện
+        try { if (cur === 'music' && window.K && window.K.ctl && window.K.ctl.saveResume) window.K.ctl.saveResume(); } catch (e) { }
+        try { if (cur === 'youtube' && window.K && window.K.History && window.K.History.flush) window.K.History.flush(); } catch (e) { }
+        try { if (cur === 'music' && window.K && window.K.player && window.K.player.stop) window.K.player.stop(); } catch (e) { }
+        setTimeout(function () { window.location.href = cur === 'music' ? 'index.html' : '../index.html'; }, 150);     // index.html = app vỏ: đọc app_mode rồi vào đúng giao diện
       };
     }
-    return inYt ? [['MUSIC', go('music')], ['STIVI', go('stivi')]] : [['STUBE', go('youtube')], ['STIVI', go('stivi')]];
+    return ['music', 'youtube', 'stivi'].filter(function (m) { return m !== cur; }).map(function (m) { return [MODE_NAME[m], go(m)]; });
   }
+  /** Hộp hỏi thoát app, dùng chung cả 3 chế độ: Ở LẠI (chọn sẵn, Back = ở lại) · LÀM MỚI · 2 chế độ còn lại · THOÁT. */
   window.ypExitBox = function () {
     if (exitOpen) return;
     exitOpen = true;
+    var cur = curMode();
     redBox({
       title: 'THOÁT ỨNG DỤNG?',
-      msg: 'Bạn muốn ở lại, đổi chế độ, làm mới app (F5) hay đóng SPLAYER?',
+      msg: 'Bạn muốn ở lại, làm mới app (F5), đổi chế độ hay thoát SPLAYER?',
       left: ['Ở LẠI', function () { }],
-      more: otherModes(),
       mid: ['LÀM MỚI', function () { try { if (window.NetWatch) window.NetWatch.refresh(); else window.location.reload(); } catch (e) { } }],
-      right: ['ĐÓNG', function () {
+      more: otherModes(cur),
+      right: ['THOÁT', function () {
         try { if (window.tizen && tizen.application) tizen.application.getCurrentApplication().exit(); else window.close(); } catch (e) { }
       }],
       escRight: false, onClose: function () { exitOpen = false; }
