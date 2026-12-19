@@ -44,3 +44,5 @@ File mới: `js/offcache.js`. Nhớ đưa lên GitHub: `js/offcache.js` (mới),
 
 - v57: sửa hộp thoát ở STUBE hiện sai (STUBE + STIVI): app vỏ nạp cả 3 giao diện qua cùng một địa chỉ nên không đoán chế độ theo địa chỉ được. Nay mỗi giao diện tự ghi `window.YP_MODE` (js/main.js, yt/js/app.js, stivi/js/app.js). Cả 3 chế độ dùng CHUNG một hộp: Ở LẠI · LÀM MỚI · 2 chế độ còn lại · THOÁT (đổi tên từ ĐÓNG). STIVI bấm Back 2 lần mới hiện; MUSIC/STUBE bấm Back ở trang chủ.
   Đưa lên GitHub: `js/updatebox.js`, `js/main.js`, `yt/js/app.js`, `stivi/js/app.js`.
+
+- v58: hộp thoát MỘT kiểu chung cho cả 3 chế độ (js/updatebox.js): logo · "THOÁT HAY ĐỔI CHẾ ĐỘ?" · "Đang ở chế độ: ..." · [Ở LẠI][LÀM MỚI (F5)] · "CHUYỂN SANG CHẾ ĐỘ KHÁC" [2 nút xanh] · [THOÁT APP]. Nút bo tròn như viên thuốc, nút đang chọn màu vàng. Phím ◀ ▶ đổi nút, ▲ ▼ đổi hàng, OK chọn, Back = ở lại. Chỉ sửa `js/updatebox.js`.

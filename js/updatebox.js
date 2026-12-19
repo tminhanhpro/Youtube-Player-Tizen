@@ -114,22 +114,85 @@
     }
     return ['music', 'youtube', 'stivi'].filter(function (m) { return m !== cur; }).map(function (m) { return [MODE_NAME[m], go(m)]; });
   }
-  /** Hộp hỏi thoát app, dùng chung cả 3 chế độ: Ở LẠI (chọn sẵn, Back = ở lại) · LÀM MỚI · 2 chế độ còn lại · THOÁT. */
+  /** Hộp hỏi thoát app - MỘT hộp dùng chung cả 3 chế độ (MUSIC, KARAOKE · STUBE · STIVI).
+   *  Bố cục: logo · tiêu đề · "Đang ở chế độ" · [Ở LẠI][LÀM MỚI] · [chế độ khác 1][chế độ khác 2] · [THOÁT APP].
+   *  Nút bo tròn như viên thuốc. Phím: ◀ ▶ đổi nút trong hàng, ▲ ▼ đổi hàng, OK chọn, Back = ở lại.
+   *  Không dùng CSS gap (Chromium 56 của Tizen 5.0 không hỗ trợ): khoảng cách bằng margin. */
   window.ypExitBox = function () {
     if (exitOpen) return;
     exitOpen = true;
-    var cur = curMode();
-    redBox({
-      title: 'THOÁT ỨNG DỤNG?',
-      msg: 'Bạn muốn ở lại, làm mới app (F5), đổi chế độ hay thoát SPLAYER?',
-      left: ['Ở LẠI', function () { }],
-      mid: ['LÀM MỚI', function () { try { if (window.NetWatch) window.NetWatch.refresh(); else window.location.reload(); } catch (e) { } }],
-      more: otherModes(cur),
-      right: ['THOÁT', function () {
-        try { if (window.tizen && tizen.application) tizen.application.getCurrentApplication().exit(); else window.close(); } catch (e) { }
-      }],
-      escRight: false, onClose: function () { exitOpen = false; }
+    var cur = curMode(), prev = document.activeElement;
+    var root = document.createElement('div');
+    root.tabIndex = -1;
+    root.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;z-index:2147483647;background:rgba(0,0,0,.74);display:flex;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:Arial,Helvetica,sans-serif;outline:none';
+    var box = document.createElement('div');
+    box.style.cssText = 'width:1700px;max-width:96%;box-sizing:border-box;padding:34px 44px 44px;border-radius:40px;background:linear-gradient(180deg,#8a0b14,#5c050b);border:6px solid #fff;box-shadow:0 0 0 12px rgba(224,16,47,.45),0 30px 90px rgba(0,0,0,.85)';
+    function add(tag, css, text) { var e = document.createElement(tag); e.style.cssText = css; if (text != null) e.textContent = text; box.appendChild(e); return e; }
+
+    var logo = add('img', 'display:block;margin:0 auto 6px;height:120px;width:auto');
+    var lp = (cur === 'music' ? '' : '../') + 'img/logo.png', tried = 0;
+    logo.onerror = function () { if (!tried++) logo.src = (cur === 'music' ? '../' : '') + 'img/logo.png'; else logo.style.display = 'none'; };
+    logo.src = lp;
+    add('div', 'font-size:64px;font-weight:800;letter-spacing:1px;line-height:80px', 'THOÁT HAY ĐỔI CHẾ ĐỘ?');
+    add('div', 'font-size:34px;font-weight:700;line-height:50px;margin:4px 0 22px', 'Đang ở chế độ: ' + MODE_NAME[cur]);
+
+    var rows = [], btns = [];
+    var rowEls = [];
+    var BASE = 'flex:1 1 0;min-width:0;box-sizing:border-box;margin:12px;height:104px;line-height:96px;border-radius:60px;border:4px solid #fff;font-size:46px;font-weight:800;white-space:nowrap;overflow:hidden;cursor:pointer;transition:transform .08s;';
+    var SKIN = {
+      stay: 'background:linear-gradient(180deg,#f2641c,#d8300a);color:#fff',
+      refresh: 'background:linear-gradient(180deg,#f2641c,#d8300a);color:#fff',
+      mode: 'background:linear-gradient(180deg,#2f6bff,#1043c9);color:#fff',
+      quit: 'background:linear-gradient(180deg,#f0141e,#c20a12);color:#fff'
+    };
+    function btn(ri, kind, text, act) {
+      var e = document.createElement('div');
+      e.textContent = text; e._kind = kind;
+      e._a = function () { close(); act(); }; e.onclick = e._a;
+      rowEls[ri].appendChild(e); rows[ri].push(e); btns.push(e);
+    }
+    function newRow(label) {
+      if (label) add('div', 'font-size:28px;font-weight:700;line-height:40px;margin:14px 0 2px;letter-spacing:1px', label);
+      var r = add('div', 'display:flex;flex-wrap:nowrap;margin:0 -12px;align-items:stretch');
+      rowEls.push(r); rows.push([]); return rows.length - 1;
+    }
+    var r0 = newRow('');
+    btn(r0, 'stay', 'Ở LẠI', function () { });
+    btn(r0, 'refresh', 'LÀM MỚI (F5)', function () { try { if (window.NetWatch) window.NetWatch.refresh(); else window.location.reload(); } catch (e) { } });
+    var r1 = newRow('CHUYỂN SANG CHẾ ĐỘ KHÁC');
+    otherModes(cur).forEach(function (m) { btn(r1, 'mode', m[0], m[1]); });
+    var r2 = newRow('');
+    btn(r2, 'quit', 'THOÁT APP', function () {
+      try { if (window.tizen && tizen.application) tizen.application.getCurrentApplication().exit(); else window.close(); } catch (e) { }
     });
+
+    var sr = 0, sc = 0;
+    function paint() {
+      btns.forEach(function (b) {
+        var on = rows[sr][sc] === b;
+        b.style.cssText = BASE + (on ? 'background:#f5e11a;color:#1a1a1a;border-color:#111;box-shadow:0 0 0 5px #fff;transform:scale(1.03)' : SKIN[b._kind]);
+      });
+    }
+    function close() {
+      window.removeEventListener('keydown', key, true);
+      try { document.body.removeChild(root); } catch (e) { }
+      try { if (prev && prev.focus) prev.focus(); } catch (e) { }
+      exitOpen = false;
+    }
+    function key(e) {
+      var k = e.keyCode;
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (k === 37) sc = Math.max(0, sc - 1);
+      else if (k === 39) sc = Math.min(rows[sr].length - 1, sc + 1);
+      else if (k === 38) { sr = Math.max(0, sr - 1); sc = Math.min(sc, rows[sr].length - 1); }
+      else if (k === 40) { sr = Math.min(rows.length - 1, sr + 1); sc = Math.min(sc, rows[sr].length - 1); }
+      else if (k === 13) return rows[sr][sc]._a();
+      else if (k === 10009 || k === 27 || k === 8) return rows[0][0]._a();       // Back = ở lại
+      paint();
+    }
+    window.addEventListener('keydown', key, true);
+    root.appendChild(box); document.body.appendChild(root); paint();
+    try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); root.focus(); } catch (e) { }
   };
 
   function tick() {
