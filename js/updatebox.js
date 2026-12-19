@@ -53,6 +53,8 @@
         b.style.background = on ? '#fff' : 'rgba(0,0,0,.35)';
         b.style.color = on ? '#c4082a' : '#fff';
         b.style.transform = on ? 'scale(1.05)' : 'none';
+        b.style.boxShadow = on ? 'box-shadow:0 0 0 5px #00E5FF,0 0 0 9px rgba(255,255,255,.9),0 0 36px 14px rgba(0,229,255,.65)' : 'none';
+        b.style.position = 'relative'; b.style.zIndex = on ? '3' : '1';
       });
     }
     var compact = !!o.more, five = compact && o.more.length + 2 + (o.mid ? 1 : 0) >= 5;          // 4 nut tro len: chu va khoang cach gon lai cho vua hop
@@ -170,7 +172,7 @@
     function paint() {
       btns.forEach(function (b) {
         var on = rows[sr][sc] === b;
-        b.style.cssText = BASE + (on ? 'background:#f5e11a;color:#1a1a1a;border-color:#111;box-shadow:0 0 0 5px #fff;transform:scale(1.03)' : SKIN[b._kind]);
+        b.style.cssText = BASE + SKIN[b._kind] + (on ? ';border-color:#fff;position:relative;z-index:3;transform:scale(1.06);filter:brightness(1.12);box-shadow:0 0 0 5px #00E5FF,0 0 0 9px rgba(255,255,255,.9),0 0 36px 14px rgba(0,229,255,.65)' : '');
       });
     }
     function close() {
