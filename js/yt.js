@@ -3,7 +3,7 @@
   'use strict';
   var K = window.K;
 
-  var CLIENT_VER = '2.20260105.01.00';
+  var CLIENT_VER = '2.20260805.01.00';
   var API = 'https://www.youtube.com/youtubei/v1/';
   /* "params" cua tab Video trong trang kenh */
   var CH_VIDEOS_PARAMS = 'EgZ2aWRlb3PyBgQKAjoA';
@@ -162,8 +162,23 @@
     return h;
   }
 
+  /** NewPipe: badgeStyle LIVE trong thumbnailOverlayBadgeViewModel / thumbnailBottomOverlayViewModel (hoac icon LIVE). */
+  function lockupLive(o) {
+    var f = false;
+    (function rec(x, d) {
+      if (f || !x || typeof x !== 'object' || d > 12) return;
+      if (x.badgeStyle === 'THUMBNAIL_OVERLAY_BADGE_STYLE_LIVE') { f = true; return; }
+      if (x.clientResource && x.clientResource.imageName === 'LIVE') { f = true; return; }
+      for (var k in x) if (x[k] && typeof x[k] === 'object') rec(x[k], d + 1);
+    })(o, 0);
+    return f;
+  }
+
   function lockupHit(v, o) {
     var type = v.contentType, id = v.contentId;
+    if (!id) {   /* NewPipe: contentId rong -> lay tu rendererContext (watchEndpoint) */
+      try { var ep = v.rendererContext.commandContext.onTap.innertubeCommand.watchEndpoint; id = ep.videoId || ep.playlistId; } catch (e0) { id = ''; }
+    }
     var md = (v.metadata || {}).lockupMetadataViewModel || {};
     var title = textOf(md.title);
     if (type === 'LOCKUP_CONTENT_TYPE_PLAYLIST' || type === 'LOCKUP_CONTENT_TYPE_ALBUM' || type === 'LOCKUP_CONTENT_TYPE_PODCAST') {
@@ -180,24 +195,29 @@
     }
     if (type === 'LOCKUP_CONTENT_TYPE_VIDEO') {
       if (!K.ID_RE.test(id || '')) return null;
-      var dur = parseDur(findDurText(v.contentImage, 0));
-      if (dur >= 0 && dur <= 60) return null;
-      if (dur < 0 && !o.allowUnknown) return null;
+      if (title === '[Private video]' || title === '[Deleted video]') return null;
+      var live = lockupLive(v.contentImage);
+      var dur = live ? -1 : parseDur(findDurText(v.contentImage, 0));
+      if (!live && dur >= 0 && dur <= 60) return null;
+      if (!live && dur < 0 && !o.allowUnknown) return null;
       var ch = '', views = '', ago = '', avatar = '';
       try {
         var rows = md.metadata.contentMetadataViewModel.metadataRows;
-        var texts = [];
-        for (var i = 0; i < rows.length; i++) {
-          var parts = rows[i].metadataParts || [];
-          for (var q = 0; q < parts.length; q++) { var tx = textOf(parts[q].text); if (tx) texts.push(tx); }
+        /* NewPipe: hang 1 = kenh; hang 2 = luot xem + thoi gian (live: "N dang xem") */
+        function rowTexts(row) { var a = [], ps = (row && row.metadataParts) || []; for (var q = 0; q < ps.length; q++) { var tx = textOf(ps[q].text); if (tx) a.push(tx); } return a; }
+        if (rows.length >= 2) {
+          var r0 = rowTexts(rows[0]), r1 = rowTexts(rows[1]);
+          ch = r0[0] || ''; views = r1[0] || ''; ago = r1[1] || '';
+        } else {
+          var texts = rowTexts(rows[0]);
+          if (texts.length >= 3) { ch = texts[0]; views = texts[1]; ago = texts[2]; }
+          else if (texts.length === 2) { views = texts[0]; ago = texts[1]; }
+          else if (texts.length === 1) ch = texts[0];
         }
-        if (texts.length >= 3) { ch = texts[0]; views = texts[1]; ago = texts[2]; }
-        else if (texts.length === 2) { views = texts[0]; ago = texts[1]; }
-        else if (texts.length === 1) ch = texts[0];
       } catch (e) { ch = ''; }
       try { avatar = lastThumb(md.image.decoratedAvatarViewModel.avatar.avatarViewModel.image.sources); } catch (e3) { avatar = ''; }
       return { videoId: id, title: title, channel: ch || o.defChannel || '', durationSec: Math.max(0, dur), kind: 'video', thumb: '', count: 0,
-        views: views, ago: ago, desc: '', avatar: avatar, badges: [], live: false, verified: false };
+        views: views, ago: ago, desc: '', avatar: avatar, badges: [], live: live, verified: false };
     }
     return null;
   }

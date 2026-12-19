@@ -2,7 +2,7 @@
 (function (g) {
   'use strict';
 
-  var WEB_VERSION = '2.20251120.01.00';
+  var WEB_VERSION = '2.20260805.01.00';
   var BASE = 'https://www.youtube.com/youtubei/v1';
   var cfg = { hl: 'vi', gl: 'VN', relay: '', sbServer: 'https://sponsor.ajay.app' };
 
