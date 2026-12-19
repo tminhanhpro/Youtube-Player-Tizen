@@ -47,3 +47,6 @@ Mỗi relay là một dự án Vercel giống nhau (thư mục `2-RELAY-VERCEL`:
 - Bấm CẬP NHẬT giờ ghi bản mới vào bộ nhớ TV trong **một bước duy nhất**, đọc lại để chắc đã lưu, rồi mở lại app bằng địa chỉ mới (không còn bị bỏ qua vì trùng địa chỉ cũ). Không lưu được thì báo ngay trên màn hình.
 - Chống lặp: đã bấm CẬP NHẬT 2 lần cho cùng một bản mà vẫn không lên thì **thôi nhắc** và hiện bảng chẩn đoán một lần.
 - Mới: **Cài đặt → Nhật ký cập nhật** cho biết bản đang chạy, bản đã lưu, bản đang chờ, bản bị đánh dấu lỗi và lý do. Gặp lỗi thì chụp màn hình bảng này gửi lại.
+
+## 9. Bản v60 – "Không kiểm tra được, hãy kiểm tra mạng"
+Kiểm tra cập nhật gọi thẳng `api.github.com` (khác với phát nhạc đi qua relay), nên có TV bị chặn / hết lượt (lỗi 403) / mạng chậm là báo lỗi dù nhạc vẫn phát. Bản này: chờ lâu hơn (15 giây); nếu API lỗi thì tự dùng đường dự phòng `github.com/…/commits/main.atom`; thông báo lỗi nay ghi rõ nguyên nhân (vd. `HTTP 403 api.github.com`); **Cài đặt → Nhật ký dòng đầu "Kiểm tra mạng GitHub"** hiện lỗi gần nhất. `shell.js` đổi nên cần cài lại bằng Tizen Studio.

@@ -3169,7 +3169,7 @@
         row('Kiểm tra cập nhật ngay', 'Bản ' + Y.short + (Y.pending ? ' → đã tải ' + Y.pending : ''), function () {
           toast('Đang kiểm tra…');
           Y.check(function (e, r) {
-            if (e) toast('Không kiểm tra được, hãy kiểm tra mạng');
+            if (e) toast('Không kiểm tra được: ' + (e.message || 'lỗi mạng'));
             else if (r.state === 'new') window.ypBox('Đã tải bản mới ' + r.short, 'Bấm “Khởi động lại” để áp dụng bản mới.', function () { Y.restart(); });
             else toast(r.state === 'bad' ? 'Bản mới nhất từng bị lỗi trên TV này, chờ bản sửa' : 'Đang dùng bản mới nhất');
             redo();

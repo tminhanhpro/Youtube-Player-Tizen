@@ -16,7 +16,7 @@
     pkg: 'stivi-13',   // doi chuoi nay moi khi cai goi moi can DE bo ban da luu tu GitHub (ban trong goi duoc dung 1 lan)
     optionalDocs: ['stivi/index.html'],   // chua co tren GitHub (chua day thu muc stivi/ len) thi bo qua, khong lam hong dot cap nhat; che do STIVI se chay ban trong goi
     checkEvery: 15 * 60 * 1000,      // chi dung khi CHUA co ban luu (lan dau / sau khi loi): 15 phut moi thu tai lai
-    apiTimeout: 6000, fileTimeout: 20000, totalTimeout: 45000, parallel: 6
+    apiTimeout: 15000, fileTimeout: 20000, totalTimeout: 45000, parallel: 6
   };
 
   var W = window, D = document;
@@ -86,9 +86,10 @@
       var x = new XMLHttpRequest();
       x.open('GET', url, true);
       x.timeout = timeout || 15000;
-      x.onload = function () { if (x.status >= 200 && x.status < 300) res(x.responseText); else rej(new Error('HTTP ' + x.status)); };
-      x.onerror = function () { rej(new Error('loi mang')); };
-      x.ontimeout = function () { rej(new Error('het gio cho')); };
+      var host = (url.match(/^https?:\/\/([^\/]+)/) || [0, url])[1];
+      x.onload = function () { if (x.status >= 200 && x.status < 300) res(x.responseText); else rej(new Error('HTTP ' + x.status + ' ' + host)); };
+      x.onerror = function () { rej(new Error('loi mang ' + host)); };
+      x.ontimeout = function () { rej(new Error('het gio cho ' + host)); };
       x.send();
     });
   }
@@ -97,7 +98,7 @@
   function utf8len(s) { try { return unescape(encodeURIComponent(s)).length; } catch (e) { return -1; } }
 
   /** Ban moi nhat tren GitHub: ma commit + danh sach file (path -> {sha, size}). Tai file theo ma commit nen khong bao gio lech/cu. */
-  function fetchRemote() {
+  function fetchRemoteApi() {
     return xhr(api('/commits/' + CFG.branch), CFG.apiTimeout).then(function (t) {
       var j = JSON.parse(t);
       return { commit: j.sha, date: (j.commit && j.commit.committer && j.commit.committer.date) || '', tree: j.commit.tree.sha };
@@ -107,6 +108,24 @@
         (j.tree || []).forEach(function (e) { if (e.type === 'blob') m[e.path] = { sha: e.sha, size: e.size }; });
         r.files = m;
         return r;
+      });
+    });
+  }
+  /** Du phong khi api.github.com loi / het luot (403) / bi chan: lay ma commit tu trang atom cua github.com (khong tinh luot API). Khi do khong co danh sach file + kich thuoc nen tai lai tung file theo ma commit. */
+  function fetchRemoteAtom() {
+    return xhr('https://github.com/' + CFG.owner + '/' + CFG.repo + '/commits/' + CFG.branch + '.atom', CFG.apiTimeout).then(function (t) {
+      var m = /Commit\/([0-9a-f]{40})/.exec(t);
+      if (!m) throw new Error('khong doc duoc ma commit (atom)');
+      var d = /<updated>([^<]+)<\/updated>/.exec(t);
+      return { commit: m[1], date: d ? d[1] : '', files: null };
+    });
+  }
+  function fetchRemote() {
+    return fetchRemoteApi().then(function (r) { ls('yp_shell_chkerr', null); return r; }, function (e1) {
+      return fetchRemoteAtom().then(function (r) { ls('yp_shell_chkerr', 'API: ' + e1.message + ' -> dung du phong'); return r; }, function (e2) {
+        var m = 'API: ' + e1.message + ' | atom: ' + e2.message;
+        ls('yp_shell_chkerr', m + ' | ' + new Date().toISOString().slice(0, 16));
+        throw new Error(m);
       });
     });
   }
@@ -132,19 +151,20 @@
   /** Tai ban moi (chi file khac ban dang luu). Du moi file dung kich thuoc moi luu; thieu / loi 1 file thi bo ca lan cap nhat. */
   function download(remote, old, prog) {
     var files = {}, want = [], docPaths = [CFG.docs.music, CFG.docs.youtube], total = 0, done = 0;
-    CFG.optionalDocs.forEach(function (p) { if (remote.files[p]) docPaths.push(p); });
     function fetchOne(path) {
-      var meta = remote.files[path];
-      if (!meta) return Promise.reject(new Error('thieu file ' + path + ' tren GitHub'));
+      var meta = remote.files ? remote.files[path] : null;
+      if (remote.files && !meta) return Promise.reject(new Error('thieu file ' + path + ' tren GitHub'));
       var cached = old && old.files && old.files[path];
-      if (cached && cached.sha === meta.sha && typeof cached.text === 'string') { files[path] = cached; return Promise.resolve(cached); }
+      if (meta && cached && cached.sha === meta.sha && typeof cached.text === 'string') { files[path] = cached; return Promise.resolve(cached); }
       return xhr(rawUrl(remote.commit, path), CFG.fileTimeout).then(function (t) {
-        if (meta.size >= 0 && utf8len(t) !== meta.size) throw new Error('file ' + path + ' tai ve bi thieu');
-        files[path] = { sha: meta.sha, text: t };
+        if (meta && meta.size >= 0 && utf8len(t) !== meta.size) throw new Error('file ' + path + ' tai ve bi thieu');
+        files[path] = { sha: meta ? meta.sha : '', text: t };
         return files[path];
       });
     }
     return Promise.all(docPaths.map(fetchOne)).then(function () {
+      return Promise.all(CFG.optionalDocs.map(function (p) { return fetchOne(p).then(function () { docPaths.push(p); }, function () { }); }));
+    }).then(function () {
       var seen = {};
       docPaths.forEach(function (p) { seen[p] = 1; deps(p, files[p].text).forEach(function (d) { if (!seen[d]) { seen[d] = 1; want.push(d); } }); });
       total = want.length; done = 0;
@@ -298,7 +318,7 @@
       api: 2,
       /** Thong tin chan doan (cho man hinh Cai dat). cb(text). */
       diag: function (cb) {
-        var lines = ['Đang chạy: ' + Y.short + ' (' + (Y.how || '') + ')', 'Đã tải sẵn chờ cập nhật: ' + (Y.pending || 'không'), 'Gói cài đặt: ' + CFG.pkg + ' / đã ghi: ' + ls('yp_pkg'), 'Lần áp dụng gần nhất: ' + short(ls('yp_shell_applied') || '') , 'Bản bị đánh dấu lỗi: ' + (short(ls('yp_shell_bad') || '') || 'không'), 'Lỗi gần nhất: ' + (ls('yp_shell_err') || 'không có')];
+        var lines = ['Kiểm tra mạng GitHub: ' + (ls('yp_shell_chkerr') || 'bình thường'), 'Đang chạy: ' + Y.short + ' (' + (Y.how || '') + ')', 'Đã tải sẵn chờ cập nhật: ' + (Y.pending || 'không'), 'Gói cài đặt: ' + CFG.pkg + ' / đã ghi: ' + ls('yp_pkg'), 'Lần áp dụng gần nhất: ' + short(ls('yp_shell_applied') || '') , 'Bản bị đánh dấu lỗi: ' + (short(ls('yp_shell_bad') || '') || 'không'), 'Lỗi gần nhất: ' + (ls('yp_shell_err') || 'không có')];
         Promise.all([timed(idbGet('bundle'), 3000, 'bo nho'), timed(idbGet('pending'), 3000, 'bo nho')]).then(function (v) {
           lines.splice(1, 0, 'Bản lưu trong TV: ' + (v[0] ? short(v[0].commit) : 'chưa có'), 'Bản chờ trong TV: ' + (v[1] ? short(v[1].commit) : 'không'));
           cb(lines.join('\n'));
