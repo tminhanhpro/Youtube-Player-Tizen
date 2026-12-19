@@ -128,19 +128,19 @@
     root.tabIndex = -1;
     root.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;z-index:2147483647;background:rgba(0,0,0,.74);display:flex;align-items:center;justify-content:center;color:#fff;text-align:center;font-family:Arial,Helvetica,sans-serif;outline:none';
     var box = document.createElement('div');
-    box.style.cssText = 'width:1700px;max-width:96%;box-sizing:border-box;padding:34px 44px 44px;border-radius:40px;background:linear-gradient(180deg,#8a0b14,#5c050b);border:6px solid #fff;box-shadow:0 0 0 12px rgba(224,16,47,.45),0 30px 90px rgba(0,0,0,.85)';
+    box.style.cssText = 'max-width:96%;box-sizing:border-box;padding:18px 30px 24px;border-radius:26px;background:linear-gradient(180deg,#8a0b14,#5c050b);border:4px solid #fff;box-shadow:0 0 0 8px rgba(224,16,47,.45),0 20px 60px rgba(0,0,0,.85)';
     function add(tag, css, text) { var e = document.createElement(tag); e.style.cssText = css; if (text != null) e.textContent = text; box.appendChild(e); return e; }
 
-    var logo = add('img', 'display:block;margin:0 auto 6px;height:120px;width:auto');
+    var logo = add('img', 'display:block;margin:0 auto 2px;height:60px;width:auto');
     var lp = (cur === 'music' ? '' : '../') + 'img/logo.png', tried = 0;
     logo.onerror = function () { if (!tried++) logo.src = (cur === 'music' ? '../' : '') + 'img/logo.png'; else logo.style.display = 'none'; };
     logo.src = lp;
-    add('div', 'font-size:64px;font-weight:800;letter-spacing:1px;line-height:80px', 'THOÁT HAY ĐỔI CHẾ ĐỘ?');
-    add('div', 'font-size:34px;font-weight:700;line-height:50px;margin:4px 0 22px', 'Đang ở chế độ: ' + MODE_NAME[cur]);
+    add('div', 'font-size:36px;font-weight:800;letter-spacing:1px;line-height:46px', 'THOÁT HAY ĐỔI CHẾ ĐỘ?');
+    add('div', 'font-size:22px;font-weight:700;line-height:30px;margin:2px 0 10px', 'Đang ở chế độ: ' + MODE_NAME[cur]);
 
     var rows = [], btns = [];
     var rowEls = [];
-    var BASE = 'flex:1 1 0;min-width:0;box-sizing:border-box;margin:12px;height:104px;line-height:96px;border-radius:60px;border:4px solid #fff;font-size:46px;font-weight:800;white-space:nowrap;overflow:hidden;cursor:pointer;transition:transform .08s;';
+    var BASE = 'flex:none;box-sizing:border-box;margin:6px;height:56px;line-height:50px;padding:0 30px;border-radius:40px;border:3px solid #fff;font-size:26px;font-weight:800;white-space:nowrap;cursor:pointer;transition:transform .08s;';
     var SKIN = {
       stay: 'background:linear-gradient(180deg,#f2641c,#d8300a);color:#fff',
       refresh: 'background:linear-gradient(180deg,#f2641c,#d8300a);color:#fff',
@@ -154,8 +154,8 @@
       rowEls[ri].appendChild(e); rows[ri].push(e); btns.push(e);
     }
     function newRow(label) {
-      if (label) add('div', 'font-size:28px;font-weight:700;line-height:40px;margin:14px 0 2px;letter-spacing:1px', label);
-      var r = add('div', 'display:flex;flex-wrap:nowrap;margin:0 -12px;align-items:stretch');
+      if (label) add('div', 'font-size:18px;font-weight:700;line-height:26px;margin:8px 0 0;letter-spacing:1px', label);
+      var r = add('div', 'display:flex;flex-wrap:nowrap;justify-content:center;align-items:center');
       rowEls.push(r); rows.push([]); return rows.length - 1;
     }
     var r0 = newRow('');
@@ -172,7 +172,7 @@
     function paint() {
       btns.forEach(function (b) {
         var on = rows[sr][sc] === b;
-        b.style.cssText = BASE + SKIN[b._kind] + (on ? ';border-color:#fff;position:relative;z-index:3;transform:scale(1.06);filter:brightness(1.12);box-shadow:0 0 0 5px #00E5FF,0 0 0 9px rgba(255,255,255,.9),0 0 36px 14px rgba(0,229,255,.65)' : '');
+        b.style.cssText = BASE + SKIN[b._kind] + (on ? ';border-color:#fff;position:relative;z-index:3;transform:scale(1.06);filter:brightness(1.12);box-shadow:0 0 0 4px #00E5FF,0 0 0 7px rgba(255,255,255,.9),0 0 22px 8px rgba(0,229,255,.65)' : '');
       });
     }
     function close() {
