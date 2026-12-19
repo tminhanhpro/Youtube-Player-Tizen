@@ -3176,6 +3176,7 @@
           });
         });
         if (Y.pending) row('Khởi động lại để dùng bản mới', Y.pending, function () { Y.restart(); });
+        if (Y.diag) row('Nhật ký cập nhật', 'Xem để biết vì sao chưa lên bản mới', function () { Y.diag(function (t) { window.ypBox('Nhật ký cập nhật', t); }); });
         row('Tự cập nhật từ GitHub', Y.enabled() ? 'BẬT' : 'TẮT', function () { Y.setEnabled(!Y.enabled()); toast(Y.enabled() ? 'Đã bật. Áp dụng từ lần mở sau' : 'Đã tắt: lần mở sau dùng bản trong gói cài đặt'); redo(); });
       })();
       row('Trình phát video', { auto: 'Tự động (trực tiếp)', video: 'Trực tiếp (video)', avplay: 'Trực tiếp (AVPlay)', iframe: 'YouTube nhúng' }[S.backend], function () {

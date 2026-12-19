@@ -13,7 +13,7 @@
   var CFG = {
     owner: 'tminhanhpro', repo: 'Youtube-Player-Tizen', branch: 'main',
     docs: { music: 'app.html', youtube: 'yt/index.html', stivi: 'stivi/index.html' },    // 3 giao dien that (ben trong goi cai dat cung co ban du phong y het)
-    pkg: 'stivi-12',   // doi chuoi nay moi khi cai goi moi can DE bo ban da luu tu GitHub (ban trong goi duoc dung 1 lan)
+    pkg: 'stivi-13',   // doi chuoi nay moi khi cai goi moi can DE bo ban da luu tu GitHub (ban trong goi duoc dung 1 lan)
     optionalDocs: ['stivi/index.html'],   // chua co tren GitHub (chua day thu muc stivi/ len) thi bo qua, khong lam hong dot cap nhat; che do STIVI se chay ban trong goi
     checkEvery: 15 * 60 * 1000,      // chi dung khi CHUA co ban luu (lan dau / sau khi loi): 15 phut moi thu tai lai
     apiTimeout: 6000, fileTimeout: 20000, totalTimeout: 45000, parallel: 6
@@ -61,6 +61,18 @@
   function idbGet(k) { return tx('readonly', function (s) { return s.get(k); }).then(function (v) { return v || null; }); }
   function idbPut(k, v) { return tx('readwrite', function (s) { s.put(v, k); return null; }); }
   function idbDel(k) { return tx('readwrite', function (s) { s.delete(k); return null; }); }
+  /** Doi ban CHO thanh ban chinh trong DUNG 1 giao dich (ghi 'bundle' + xoa 'pending' cung luc): khong bao gio de lai 2 ban to cung luc, khong bi nua chung. */
+  function idbSwap(nb) {
+    return db().then(function (d) {
+      return new Promise(function (res, rej) {
+        var t = d.transaction('kv', 'readwrite'), s = t.objectStore('kv');
+        s.put(nb, 'bundle'); s['delete']('pending');
+        t.oncomplete = function () { res(); };
+        t.onerror = t.onabort = function () { rej(t.error || new Error('idb swap')); };
+      });
+    });
+  }
+  function logErr(what) { ls('yp_shell_err', short(ls('yp_shell_bad') || '') + ' | ' + what + ' | ' + new Date().toISOString().slice(0, 16)); }
   function timed(p, ms, what) {
     return new Promise(function (res, rej) {
       var done = false, t = setTimeout(function () { if (!done) { done = true; rej(new Error('het gio cho ' + what)); } }, ms);
@@ -236,6 +248,7 @@
     function fail() {
       W.removeEventListener('error', onErr, true);
       ls('yp_shell_bad', b.commit);
+      logErr('ban ' + short(b.commit) + ' loi o ' + (fatal && fatal.path) + ': ' + (fatal && fatal.msg));     // xem trong Cai dat > Nhat ky cap nhat
       idbDel('bundle').then(null, function () { }).then(function () { return idbDel('pending'); }).then(null, function () { }).then(function () { go('index.html?safe=1'); });
     }
     function finish() {
@@ -271,11 +284,25 @@
           cb(null, { state: st, short: sh, current: Y.short });
         }, function (e) { cb(e); });
       },
-      /** Dung ban da tai: chuyen ban CHO thanh ban chinh roi mo lai app. */
+      /** Dung ban da tai: chuyen ban CHO thanh ban chinh (1 giao dich), kiem tra lai da luu that, roi mo lai app bang dia chi MOI (khong bao gio la 'cung dia chi' nen chac chan nap lai). */
       restart: function () {
-        var nb = latest;
-        if (nb && nb !== running) idbPut('bundle', nb).then(function () { return idbDel('pending'); }).then(function () { go('index.html'); }, function () { go('index.html'); });
-        else go('index.html');
+        var nb = latest, again = function () { go('index.html?r=' + Date.now()); };
+        var guard = setTimeout(function () { try { W.location.reload(); } catch (e) { } }, 4000);     // neu dieu huong bi bo qua thi nap lai trang
+        if (!(nb && nb !== running)) { again(); return; }
+        idbSwap(nb).then(function () { return idbGet('bundle'); }).then(function (v) {
+          if (!v || v.commit !== nb.commit) { logErr('luu ban ' + short(nb.commit) + ' khong thanh cong (doc lai ra ' + short(v && v.commit) + ')'); toast('Lưu bản mới không thành công. Xem Cài đặt > Nhật ký cập nhật.'); }
+          else { Y.pending = ''; latest = null; ls('yp_shell_applied', nb.commit); }
+          again();
+        }, function (e) { clearTimeout(guard); logErr('loi ghi bo nho: ' + ((e && e.message) || e)); toast('Không ghi được bản mới vào bộ nhớ TV. Xem Cài đặt > Nhật ký cập nhật.'); setTimeout(again, 2500); });
+      },
+      api: 2,
+      /** Thong tin chan doan (cho man hinh Cai dat). cb(text). */
+      diag: function (cb) {
+        var lines = ['Đang chạy: ' + Y.short + ' (' + (Y.how || '') + ')', 'Đã tải sẵn chờ cập nhật: ' + (Y.pending || 'không'), 'Gói cài đặt: ' + CFG.pkg + ' / đã ghi: ' + ls('yp_pkg'), 'Lần áp dụng gần nhất: ' + short(ls('yp_shell_applied') || '') , 'Bản bị đánh dấu lỗi: ' + (short(ls('yp_shell_bad') || '') || 'không'), 'Lỗi gần nhất: ' + (ls('yp_shell_err') || 'không có')];
+        Promise.all([timed(idbGet('bundle'), 3000, 'bo nho'), timed(idbGet('pending'), 3000, 'bo nho')]).then(function (v) {
+          lines.splice(1, 0, 'Bản lưu trong TV: ' + (v[0] ? short(v[0].commit) : 'chưa có'), 'Bản chờ trong TV: ' + (v[1] ? short(v[1].commit) : 'không'));
+          cb(lines.join('\n'));
+        }, function () { lines.push('(không đọc được bộ nhớ lưu)'); cb(lines.join('\n')); });
       },
       /** Xoa ban da tai, lan sau dung ban trong goi cai dat. */
       reset: function (cb) { idbDel('bundle').then(function () { return idbDel('pending'); }).then(function () { ls('yp_shell_chk', null); cb && cb(null); }, function (e) { cb && cb(e); }); },

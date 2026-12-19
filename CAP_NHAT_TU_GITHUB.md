@@ -41,3 +41,9 @@ Mỗi relay là một dự án Vercel giống nhau (thư mục `2-RELAY-VERCEL`:
 
 ## 7. Bản `popup-dongbo` (đổi shell.js)
 `shell.js` đã đổi: bản mới tải về được cất ở chỗ chờ, chỉ thay bản đang chạy khi bấm CẬP NHẬT. **Phải cài lại bằng Tizen Studio một lần.** Chưa cài lại thì BỎ QUA vẫn làm bản mới được áp dụng im lặng ở lần mở sau (kiểu cũ). Các phần khác (ô bài kế tiếp, viền/nền, chip karaoke) tự cập nhật qua GitHub.
+
+## 8. Bản v59 – sửa lỗi "báo cập nhật hoài mà không lên bản mới"
+**Phải cài lại bằng Tizen Studio một lần** (vì `shell.js` đổi). Lần mở đầu sau khi cài chạy bản trong gói, từ lần mở thứ hai app tự tải bản mới từ GitHub như cũ.
+- Bấm CẬP NHẬT giờ ghi bản mới vào bộ nhớ TV trong **một bước duy nhất**, đọc lại để chắc đã lưu, rồi mở lại app bằng địa chỉ mới (không còn bị bỏ qua vì trùng địa chỉ cũ). Không lưu được thì báo ngay trên màn hình.
+- Chống lặp: đã bấm CẬP NHẬT 2 lần cho cùng một bản mà vẫn không lên thì **thôi nhắc** và hiện bảng chẩn đoán một lần.
+- Mới: **Cài đặt → Nhật ký cập nhật** cho biết bản đang chạy, bản đã lưu, bản đang chờ, bản bị đánh dấu lỗi và lý do. Gặp lỗi thì chụp màn hình bảng này gửi lại.

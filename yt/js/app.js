@@ -1110,6 +1110,7 @@ window.YP_MODE = 'youtube';
         });
       });
       row('Khởi động lại để dùng bản mới', function () { return Y.pending || ''; }, function () { if (Y.pending) Y.restart(); else toast('Chưa có bản mới'); });
+      if (Y.diag) row('Nhật ký cập nhật', function () { return 'Xem để biết vì sao chưa lên bản mới'; }, function () { Y.diag(function (t) { window.ypBox('Nhật ký cập nhật', t); }); });
       row('Tự cập nhật từ GitHub', function () { return Y.enabled() ? 'BẬT' : 'TẮT'; }, function () { Y.setEnabled(!Y.enabled()); toast(Y.enabled() ? 'Đã bật. Áp dụng từ lần mở sau' : 'Đã tắt: lần mở sau dùng bản trong gói cài đặt'); });
     })();
     row('SponsorBlock (bỏ qua quảng cáo trong video)', function () { return onoff(S.sponsorblock); }, function () { S.sponsorblock = !S.sponsorblock; });

@@ -195,10 +195,30 @@
     try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); root.focus(); } catch (e) { }
   };
 
+  function ls(k, v) { try { if (v === undefined) return window.localStorage.getItem(k); if (v === null) window.localStorage.removeItem(k); else window.localStorage.setItem(k, String(v)); } catch (e) { } return null; }
+  /** Chống lặp: đã bấm CẬP NHẬT cho một bản mà lần mở sau vẫn báo đúng bản đó 2 lần -> thôi nhắc, hiện bảng chẩn đoán MỘT lần (bản mới hơn thì nhắc lại bình thường). */
+  function stuck(v) {
+    var t = (ls('yp_upd_try') || '').split('|');
+    return t[0] === v && +t[1] >= 2;
+  }
   function tick() {
     var Y = window.YPShell;
     if (!Y || !Y.ready || skipped || shown || busy || !Y.enabled()) return;
-    function notify(v) { window.ypUpdateNotice(v, function () { Y.restart(); }); }
+    if (Y.pending && Y.pending === Y.short) Y.pending = '';       // bản đã tải chính là bản đang chạy: không còn gì để cập nhật
+    function notify(v) {
+      if (stuck(v)) {
+        if (ls('yp_upd_diag') !== v) {
+          ls('yp_upd_diag', v); skipped = true;
+          if (Y.diag) Y.diag(function (t) { window.ypBox('Chưa áp dụng được bản ' + v, 'Đã bấm CẬP NHẬT nhiều lần nhưng app vẫn chạy bản cũ. Chụp màn hình này gửi để sửa:\n\n' + t); });
+        }
+        return;
+      }
+      window.ypUpdateNotice(v, function () {
+        var t = (ls('yp_upd_try') || '').split('|');
+        ls('yp_upd_try', v + '|' + (t[0] === v ? (+t[1] || 0) + 1 : 1));
+        Y.restart();
+      });
+    }
     if (Y.pending) { notify(Y.pending); return; }        // đã tải sẵn từ trước
     busy = true;
     Y.check(function (e, r) {
